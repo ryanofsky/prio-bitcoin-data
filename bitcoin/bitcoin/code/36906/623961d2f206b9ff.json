@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-11-29T01:14:25+00:00",
+ "card": "This PR adds early checks during transaction deserialization to prevent malicious peers from exploiting worst-case memory allocations. It globally rejects transactions specifying more inputs or outputs than can fit in a block, allowing immediate vector capacity reservations bounded to 2.7 MB and 5.3 MB respectively. It also adds a P2P deserialization flag to reject transactions with zero inputs or zero outputs, preventing peers from forcing the allocation of up to 400,000 CTransaction objects in a single 4 MB block. In P2P handling, these malformed transactions and blocks are now ignored as deserialization failures rather than triggering validation failures and peer disconnections.",
+ "changed_since_previous": "Added a release note documenting that RPCs now fail with a decoding error on transactions with more inputs or outputs than can fit in a block.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Commit 329a79c064: 'allows us to allocate the vin and vout vectors immediately, rather than sequentially in batches of 5 MB as the std::vector deserializer does, because that memory becomes bounded: to 2.7 MB for 24390 inputs, and 5.3 MB for 111111 outputs.'",
+  "Commit 326292c00b: 'reduces the memory a peer can make us allocate by sending a block full of such transactions. At 10 bytes each, about 400000 of them fit in a block message, each of which gets its own CTransaction. With this change, the smallest transaction that gets deserialized has one input and one output, which takes 60 bytes.'"
+ ],
+ "head_sha": "1681dec88de01ae0f167ae7176889a76378b92bc",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36906,
+ "patch_id": "623961d2f206b9ff",
+ "problem": "Nodes fully deserialize transactions and blocks before passing them to validation, exposing nodes to worst-case memory allocation. A peer could send a 4 MB block containing roughly 400,000 empty transactions (10 bytes each) that each allocate a full CTransaction object, or transactions specifying huge vector counts that trigger sequential 5 MB reallocations.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p",
+   "rpc_api"
+  ],
+  "why": "A flaw in deserialization bounds or logic could drop valid P2P blocks/transactions or reject valid RPC inputs."
+ },
+ "run": "run:20261129-0113-assess",
+ "scope_notes": "Changes deserialization behavior: malformed transactions or blocks with zero inputs/outputs or input/output counts exceeding block capacity are treated as deserialization errors (messages ignored) over P2P rather than validation errors (which disconnected peers or added to reject filters). RPC decoding now errors out on transactions too large to fit in a block.",
+ "size": {
+  "additions": 188,
+  "deletions": 24,
+  "files": 11,
+  "test_lines": 139
+ },
+ "summary": "Adds checks during transaction deserialization to reject transactions that could never be valid. Transactions specifying more inputs or outputs than can physically fit in a block are rejected across all contexts, bounding vector allocations. Transactions with zero inputs or zero outputs are rejected early during P2P message deserialization.",
+ "uncertainties": []
+}

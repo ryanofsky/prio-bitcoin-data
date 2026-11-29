@@ -1,0 +1,41 @@
+{
+ "assessed_at": "2026-11-29T01:14:48+00:00",
+ "card": "Captures Windows socket errors immediately after failed HTTP Recv or Send calls before unlocking m_sock_mutex. On Windows MinGW builds configured with DEBUG_LOCKORDER, lock-release bookkeeping invokes thread operations that clear the socket last-error value to 0, causing the HTTP server to treat transient WSAEWOULDBLOCK conditions as fatal disconnects. This resolves broken unit tests reported in issue #36973.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Fixes linked issue #36973 ('Unit tests on Windows with `DEBUG_LOCKORDER` have been broken for a while')",
+  "Description demonstrates the unpatched failure in httpserver_tests/http_socket_error_tests: 'Error sending HTTP response data ...: The operation completed successfully. (0) Disconnecting HTTP client ...'",
+  "PR author reports 100/100 reproducer runs and 20/20 full HTTP suite runs passing with the patch on MinGW Debug builds"
+ ],
+ "head_sha": "0fd32a16dc20bcf15840404095ee5ceb9a32ddcf",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37005,
+ "patch_id": "nopatch",
+ "problem": "On Windows MinGW builds with `DEBUG_LOCKORDER`, releasing `m_sock_mutex` runs lock-order checking that calls `std::this_thread::get_id()`, which clears the Windows last-error value. Recoverable errors such as `WSAEWOULDBLOCK` are then read as error 0, causing the HTTP server to treat transient conditions as fatal errors, prematurely disconnect clients, and fail unit tests.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "rpc_api"
+  ],
+  "why": "Incorrect error handling or lock scoping in the HTTP server could lead to dropped RPC client connections or incorrect retry behavior."
+ },
+ "run": "run:20261129-0113-assess",
+ "scope_notes": "Small single-file change (+7/-5) in HTTP socket handling.",
+ "size": {
+  "additions": 7,
+  "deletions": 5,
+  "files": 1,
+  "test_lines": null
+ },
+ "summary": "Captures the socket error code immediately after failed socket `Recv()` or `Send()` calls while `m_sock_mutex` is still held. This prevents lock-release bookkeeping from clobbering the error state before the HTTP server can classify it.",
+ "uncertainties": []
+}

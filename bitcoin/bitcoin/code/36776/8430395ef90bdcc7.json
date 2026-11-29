@@ -1,0 +1,37 @@
+{
+ "assessed_at": "2026-11-29T01:14:19+00:00",
+ "card": "Optimizes BIP-352 silent payment public key extraction by replacing script evaluation and Solver inspection with direct template matching for P2SH-P2WPKH inputs. Ineligible non-segwit P2SH inputs like multisig previously had their full scriptSig evaluated with EvalScript before being ruled out. Matching the standard P2SH-wrapped witness push directly drops the EvalScript dependency and speeds up ruling out P2SH multisig spends by roughly 12x in microbenchmarks. A defect could prevent silent payment wallet scans from correctly identifying eligible inputs, causing silent payment transactions to be missed.",
+ "changed_since_previous": "No structural changes to the implementation; commits were rebased.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author microbenchmarks in release builds show ruling out P2SH multisig inputs went from 688.30 ns/input to 56.87 ns/input (~12x faster), while P2SH-P2WPKH extraction dropped from 7,158.19 ns to 6,949.45 ns per input."
+ ],
+ "head_sha": "1f4c03f444e20ce4328c3916447d86917728492e",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36776,
+ "patch_id": "8430395ef90bdcc7",
+ "problem": "Silent payment scanning runs `GetPubKeyFromInput` over every transaction input. Previously, P2SH inputs executed the full `scriptSig` via `EvalScript` and checked the redeem script with `Solver`, costing unnecessary CPU time on ineligible non-segwit P2SH spends (such as multisig scripts up to `MAX_SCRIPT_SIZE`).",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "wallet"
+  ],
+  "why": "A logic bug in template matching could misclassify or ignore valid P2SH-P2WPKH inputs, causing silent payment wallets to fail to detect incoming transactions."
+ },
+ "run": "run:20261129-0113-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 71,
+  "deletions": 13,
+  "files": 5,
+  "test_lines": 58
+ },
+ "summary": "Replaces script evaluation and Solver inspection in BIP-352 input public key extraction with direct template matching for P2SH-P2WPKH inputs. Introduces a helper `CScript::IsPayToWitnessPubKeyHash()` to check for 22-byte witness v0 keyhash programs, allowing `GetPubKeyFromInput` to parse P2SH-wrapped segwit inputs without invoking `EvalScript`.",
+ "uncertainties": []
+}

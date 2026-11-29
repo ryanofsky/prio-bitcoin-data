@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-11-29T01:14:10+00:00",
+ "card": "Adds a request completion deadline to the HTTP server to disconnect clients that start sending an HTTP request but fail to complete it within -rpcservertimeout. Currently, the server timeout only resets on inactivity between reads, enabling a client trickling bytes to hold an HTTP connection slot indefinitely without reaching authentication. Because connection slots are limited (default 16 via -rpcmaxconnections), an attacker or misbehaving client can exhaust slots and prevent legitimate RPC commands from running. The author notes impact is limited because RPC binds to localhost by default.",
+ "changed_since_previous": "The implementation and approach remain the same, adding comprehensive unit tests for request deadline edge cases and an I/O loop socket test alongside the functional test.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author description: 'The -rpcservertimeout timer only measures inactivity. Every read from a client resets it, so a client that keeps sending bytes without ever completing a request can hold the connection for ever... Once those slots are taken, the server stops accepting new connections. Because no request ever completes the authentication functions are never hit.'",
+  "Author notes low real-world exposure: 'The impact is low because RPC port binds to localhost by default, so this is a robustness fix rather than a remotely exploitable security issue.'"
+ ],
+ "head_sha": "b6dfbd6f711d1e1069a612d5d91dfaca875429e5",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36204,
+ "patch_id": "5e6a389d8de51dc1",
+ "problem": "Currently, -rpcservertimeout only tracks inactivity between reads and is reset on every incoming byte. A client trickling bytes without ever completing a request can occupy a connection slot indefinitely without reaching authentication checks, eventually exhausting all available connection slots (-rpcmaxconnections, default 16) and blocking other RPC callers.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "rpc_api"
+  ],
+  "why": "Flaws in HTTP connection deadline logic could disconnect legitimate slow clients or mishandle socket lifecycles in the RPC I/O thread."
+ },
+ "run": "run:20261129-0113-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 359,
+  "deletions": 11,
+  "files": 4,
+  "test_lines": 307
+ },
+ "summary": "Adds a request completion deadline to the internal HTTP server to disconnect clients that fail to finish transmitting a request within -rpcservertimeout. The deadline is set on receipt of the first byte of a request, is not extended by subsequent incoming reads, is cleared once request parsing completes, and is restarted while response data is being sent to the client.",
+ "uncertainties": []
+}

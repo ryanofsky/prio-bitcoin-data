@@ -1,0 +1,42 @@
+{
+ "assessed_at": "2026-11-29T01:14:20+00:00",
+ "card": "Significantly accelerates assumeutxo snapshot loading in loadtxoutset by multithreading the read, hash, serialization, and LevelDB insertion pipeline. It avoids intermediate fsync calls and eliminates CCoinsViewCache staging, removing repeated dbcache flushes during imports, while adding an offline txoutsetsummary tool to bitcoin-util. Currently, snapshot loading is sequential and heavily bottlenecked by cache flushing and serialized hashing. The author states the changes shift the import bottleneck entirely to LevelDB CPU usage, and the work unblocks P2P UTXO set sharing (#35054).",
+ "changed_since_previous": "Added validation that snapshot coins are sorted in txid/key order, bounded the buffered output memory to consensus block weight limits to prevent resource exhaustion from corrupt snapshots, and added unit and functional tests covering outpoint index ordering and key-order failures.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": [
+   "#35054"
+  ]
+ },
+ "evidence": [
+  "Commit dce5259dec explains: 'The dump is no longer staged in a CCoinsViewCache and then hashed and flushed out of it, so -dbcache worth of cached coins during a mainnet load are gone along with the flush cycles. In addition, the hashing of the dump takes place in parallel with the import, rather than after it completes.'",
+  "Author notes in PR description: 'On my systems, performance ends up bottlenecked by leveldb CPU usage.'",
+  "Referenced PR #35054 ('p2p: UTXO set sharing') depends on snapshot pipelining improvements."
+ ],
+ "head_sha": "1b1f929c77b1cfd62e14f9efa730bd4b727cb659",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36603,
+ "patch_id": "7891b112097d556b",
+ "problem": "Loading an assumeutxo snapshot via loadtxoutset is slow and memory-intensive because snapshot data is loaded through a CCoinsViewCache (triggering expensive cache flushes once -dbcache fills), gated by repeated fsync writes, and hashed sequentially only after database population finishes.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "high",
+  "touches": [
+   "validation",
+   "tooling"
+  ],
+  "why": "Bugs in direct LevelDB UTXO serialization, outpoint sorting, or commitment hash checks could construct a corrupted chainstate database or accept an invalid snapshot, causing the node to diverge from consensus."
+ },
+ "run": "run:20261129-0113-assess",
+ "scope_notes": "A large change (+1315/-467) that introduces a generic thread-safe BlockingQueue in util/, adds nosync support to dbwrapper, directly bypasses CCoinsView to populate LevelDB batches via RawCoinDataDBBatch, and adds a new subcommand to bitcoin-util.",
+ "size": {
+  "additions": 1315,
+  "deletions": 467,
+  "files": 26,
+  "test_lines": 244
+ },
+ "summary": "Replaces the sequential assumeutxo snapshot loader with a multithreaded pipeline that reads, hashes, serializes, and writes UTXO entries directly into LevelDB. It removes CCoinsViewCache staging and per-batch fsync calls during bulk loading, committing the chainstate directory only after population completes. The PR also adds a txoutsetsummary subcommand to bitcoin-util for offline verification of snapshot metadata, UTXO commitments, and MuHash calculations.",
+ "uncertainties": []
+}

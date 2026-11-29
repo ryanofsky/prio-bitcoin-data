@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-11-29T01:14:23+00:00",
+ "card": "Optimizes disk-backed MSG_BLOCK P2P responses by reading raw block bytes from disk and stripping witness data in place rather than fully deserializing into CBlock objects and reserializing. This eliminates heap allocations and transaction rehashing when serving blocks to legacy peers or clients requesting blocks without witnesses. Microbenchmarks show an 8.7x speedup in block read and message serialization. Serving MSG_BLOCK efficiently is also motivated by the proposed witnessless assumevalid IBD in issue #36476.",
+ "changed_since_previous": "Replaced the shared `UnserializeTransactionBody` helper with a standalone `StripBlockWitness` parser in `src/node/blockstorage.cpp` that parses fields and compacts the buffer directly.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": [
+   "#36476"
+  ]
+ },
+ "evidence": [
+  "PR description benchmarks show block read and message preparation time for block 413567 falling from 3.204 ms to 0.369 ms (8.7\u00d7 speedup), and from 8.944 ms to 1.026 ms (8.7\u00d7 speedup) when synthetic witnesses are added."
+ ],
+ "head_sha": "28a0c6a4ec09a1c56cb1c9685360bbb7ab37c58a",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36548,
+ "patch_id": "36151fb7f408f670",
+ "problem": "Serving `MSG_BLOCK` replies from disk currently deserializes the entire block into heap-allocated `CBlock` and `CTransaction` structures before re-encoding without witnesses, incurring CPU, memory allocation, and transaction-rehashing overhead that `MSG_WITNESS_BLOCK` avoids.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "A bug in the custom in-place block-stripping logic could serve malformed blocks or disconnect peers requesting non-witness blocks."
+ },
+ "run": "run:20261129-0113-assess",
+ "scope_notes": "Implements custom block and transaction byte-level stream parsing in `StripBlockWitness` to skip and memmove out witness data rather than reusing standard transaction deserialization code.",
+ "size": {
+  "additions": 341,
+  "deletions": 5,
+  "files": 7,
+  "test_lines": 241
+ },
+ "summary": "Serves disk-backed non-witness `MSG_BLOCK` P2P requests by stripping witness data in place from an owned buffer of raw block bytes instead of fully deserializing into `CBlock` objects and reserializing. Adds `StripBlockWitness` and `BlockManager::ReadBlockWithoutWitness`, which verify header proof of work and expected block hash before compacting the buffer. Signet nodes and in-memory recent blocks continue using the existing full `ReadBlock` path.",
+ "uncertainties": []
+}

@@ -1,0 +1,41 @@
+{
+ "assessed_at": "2026-12-01T01:21:03+00:00",
+ "card": "This pull request stops IPC listeners during CapnpProtocol::disconnectIncoming() and in the CapnpProtocol destructor. Currently, closing IPC connections during node shutdown leaves the listening socket open; auto-reconnecting clients like mining daemons can reconnect during shutdown, acquiring an EventLoopRef and causing the node to hang indefinitely. Issue #36585 and libmultiprocess#385 report shutdown hangs caused by this bug. The PR depends on upstream libmultiprocess PR #403 and includes a temporary preview commit for it.",
+ "changed_since_previous": "Now includes full implementation diff and an automated functional test in test/functional/interface_ipc.py verifying that reconnect attempts fail during shutdown.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [
+   "bitcoin-core/libmultiprocess#403"
+  ],
+  "enables": []
+ },
+ "evidence": [
+  "PR description references issue #36585, where node shutdown hung after an EventLoopRef was re-acquired during shutdown.",
+  "PR description states this fixes bitcoin-core/libmultiprocess#385, where closing connections leaves listening sockets accepting requests."
+ ],
+ "head_sha": "50f952f9af3e065512593f7023351736720d5b34",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37009,
+ "patch_id": "17f1d4a849d1a7e7",
+ "problem": "During node shutdown, disconnectIncoming() closes active IPC connections but leaves listening sockets accepting incoming connections. Auto-reconnecting clients (such as mining daemons) can establish a new connection during this window, acquiring an EventLoopRef that causes node shutdown to hang indefinitely waiting for the event loop thread to exit.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "other",
+   "tests"
+  ],
+  "why": "A bug in listener teardown or event loop synchronization could cause IPC shutdown hangs or fail to accept IPC connections, affecting only nodes configured to use the experimental IPC interface."
+ },
+ "run": "run:20261201-0120-assess",
+ "scope_notes": "Contains a temporary '[DO NOT MERGE]' subtree preview commit modifying src/ipc/libmultiprocess that will need to be replaced by a proper subtree merge once upstream libmultiprocess#403 merges.",
+ "size": {
+  "additions": 136,
+  "deletions": 18,
+  "files": 5,
+  "test_lines": 45
+ },
+ "summary": "Stops IPC socket listeners when shutting down IPC connections in CapnpProtocol::disconnectIncoming() and in CapnpProtocol::~CapnpProtocol(). Active listener handles are tracked and stopped on the Capnp event loop before deleting existing incoming connections, preventing new connections from being accepted during shutdown.",
+ "uncertainties": []
+}

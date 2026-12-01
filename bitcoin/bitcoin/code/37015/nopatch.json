@@ -1,0 +1,43 @@
+{
+ "assessed_at": "2026-12-01T01:21:10+00:00",
+ "card": "This PR replaces the CBlockIndex skiplist pointer scheme with an O(log n) construction based on Eugene W. Myers' random-access stack layout. In Bitcoin Core, GetAncestor and LastCommonAncestor navigate ancestor blocks using pskip pointers, but the previous scheme scaled as O(log^2 n) and dereferenced intermediate entries simply to read their heights. The new construction bounds lookups to at most 2 * floor(log2(H+1)) - 1 steps and calculates target heights analytically during traversal to prevent cache misses on unvisited entries. Benchmarks across historical block heights show step counts drop substantially, such as falling from an average of 56.8 to 26.0 steps for jumps of 210,000 blocks.",
+ "changed_since_previous": "",
+ "confidence": "medium",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description benchmarks across heights 500,000 to 1,499,999 show average steps for a 2,016-block lookup decrease from 26.20 (max 43) to 16.19 (max 29), and for a 210,000-block lookup from 56.78 (max 101) to 25.99 (max 36).",
+  "Commit 7ee87e2992 states that traversing 144 blocks back previously read 15.0 entries on average when only 10.4 entries lay on the path, causing avoidable cache misses."
+ ],
+ "head_sha": "7ee87e299243ad2c1d8986d0189a55023dcefe93",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37015,
+ "patch_id": "nopatch",
+ "problem": "The skip-pointer layout in CBlockIndex scales as O(log^2 n) rather than O(log n), increasing pointer traversals for deep ancestor lookups. Furthermore, determining whether to follow pskip by reading the destination index's height incurs CPU cache misses on block index entries that are not part of the final traversal path.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "high",
+  "touches": [
+   "consensus",
+   "validation"
+  ],
+  "why": "A flaw in ancestor traversal logic could cause consensus validation (such as difficulty adjustment or median-time-past calculations) to evaluate against the wrong block, leading to node desynchronization or chain forks."
+ },
+ "run": "run:20261201-0120-assess",
+ "scope_notes": "The diff was not provided in the patch payload. Commit messages show changes are confined to chain.h, chain.cpp, and skiplist unit tests.",
+ "size": {
+  "additions": 496,
+  "deletions": 121,
+  "files": 4,
+  "test_lines": null
+ },
+ "summary": "Replaces the skip-pointer scheme in CBlockIndex with an O(log n) tree-based construction based on Eugene W. Myers' applicative random-access stack. Guarantees that any ancestor lookup from height H requires at most 2 * floor(log2(H+1)) - 1 pointer hops. Also tracks position within the implicit tree during traversal so GetAncestor does not need to dereference candidate skip targets to check their height.",
+ "uncertainties": [
+  "The code diff was omitted, so implementation details in chain.cpp and chain.h could not be verified directly."
+ ]
+}

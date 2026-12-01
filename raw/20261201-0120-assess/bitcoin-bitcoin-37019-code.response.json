@@ -1,0 +1,45 @@
+{
+ "run": "run:20261201-0120-assess",
+ "pr": "bitcoin/bitcoin#37019",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-01T01:21:13+00:00",
+ "usage": {
+  "input_tokens": 4686,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1572
+ },
+ "cost_usd": 0.0094095,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Frees HTTP connection slots when the server hits -rpcmaxconnections and new connections are waiting in the kernel accept queue. When at capacity, the HTTP server closes connections after sending their response rather than keeping them alive, and evicts keep-alive clients that have been idle for at least 500 ms.\",\n  \"problem\": \"Keep-alive HTTP connections occupy a connection slot even when idle until the client closes them or they time out after -rpcservertimeout (default 30 seconds). Multi-threaded clients or connection pools (such as indexers like electrs) easily consume all slots, causing new RPC and REST requests\u2014including local bitcoin-cli commands\u2014to stall for up to 30 seconds with no error or log output.\",\n  \"evidence\": [\n    \"The author measured on master that with -rpcmaxconnections=64 and 100 clients making one request each and remaining idle, 38 clients stalled for 31.1 seconds until the timeout triggered (PR description).\",\n    \"On a 32-core machine running electrs, every batch of blocks fetched over REST stalls for approximately 30 seconds due to one connection being opened per CPU thread (PR description).\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"The diff was not provided in the patch record; the change modifies core HTTP server socket handling, eviction logic, and adds functional and unit tests.\",\n  \"changed_since_previous\": \"\",\n  \"card\": \"The HTTP server limits concurrent connections to -rpcmaxconnections (default 16), but idle keep-alive connections hold their slots until -rpcservertimeout (default 30 seconds). Multi-threaded applications like electrs or client pools can occupy all available slots while completely idle, blocking all subsequent RPC or REST requests, including bitcoin-cli. This change frees slots for queued connections by responding with Connection: close once replies finish and evicting the longest-idle connection as a fallback. Tests showed 38 out of 100 clients stalling for over 31 seconds on master before this fix.\",\n  \"needs\": [\n    \"diff\"\n  ],\n  \"confidence\": \"medium\",\n  \"uncertainties\": [\n    \"The patch diff was omitted, so implementation details regarding socket polling and eviction loop safety cannot be verified directly against the code.\"\n  ],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\n      \"rpc_api\"\n    ],\n    \"why\": \"Flaws in connection eviction, listening socket polling, or keep-alive handling could disconnect legitimate RPC clients or trigger busy loops in the HTTP I/O thread.\"\n  }\n}",
+ "result": {
+  "summary": "Frees HTTP connection slots when the server hits -rpcmaxconnections and new connections are waiting in the kernel accept queue. When at capacity, the HTTP server closes connections after sending their response rather than keeping them alive, and evicts keep-alive clients that have been idle for at least 500 ms.",
+  "problem": "Keep-alive HTTP connections occupy a connection slot even when idle until the client closes them or they time out after -rpcservertimeout (default 30 seconds). Multi-threaded clients or connection pools (such as indexers like electrs) easily consume all slots, causing new RPC and REST requests\u2014including local bitcoin-cli commands\u2014to stall for up to 30 seconds with no error or log output.",
+  "evidence": [
+   "The author measured on master that with -rpcmaxconnections=64 and 100 clients making one request each and remaining idle, 38 clients stalled for 31.1 seconds until the timeout triggered (PR description).",
+   "On a 32-core machine running electrs, every batch of blocks fetched over REST stalls for approximately 30 seconds due to one connection being opened per CPU thread (PR description)."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "The diff was not provided in the patch record; the change modifies core HTTP server socket handling, eviction logic, and adds functional and unit tests.",
+  "changed_since_previous": "",
+  "card": "The HTTP server limits concurrent connections to -rpcmaxconnections (default 16), but idle keep-alive connections hold their slots until -rpcservertimeout (default 30 seconds). Multi-threaded applications like electrs or client pools can occupy all available slots while completely idle, blocking all subsequent RPC or REST requests, including bitcoin-cli. This change frees slots for queued connections by responding with Connection: close once replies finish and evicting the longest-idle connection as a fallback. Tests showed 38 out of 100 clients stalling for over 31 seconds on master before this fix.",
+  "needs": [
+   "diff"
+  ],
+  "confidence": "medium",
+  "uncertainties": [
+   "The patch diff was omitted, so implementation details regarding socket polling and eviction loop safety cannot be verified directly against the code."
+  ],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "rpc_api"
+   ],
+   "why": "Flaws in connection eviction, listening socket polling, or keep-alive handling could disconnect legitimate RPC clients or trigger busy loops in the HTTP I/O thread."
+  }
+ }
+}

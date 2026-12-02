@@ -1,0 +1,42 @@
+{
+ "run": "run:20261202-0118-assess",
+ "pr": "bitcoin/bitcoin#37015",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-02T01:18:52+00:00",
+ "usage": {
+  "input_tokens": 16491,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1678
+ },
+ "cost_usd": 0.01866075,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Replaces the CBlockIndex skip-pointer scheme with an O(log n) binary-tree construction derived from Eugene W. Myers' applicative random-access stack, bounding ancestor traversals from height H to at most 2*floor(log2(H+1))-1 steps. Updates GetAncestor() to track logical tree coordinates during traversal via a TreeNode helper rather than dereferencing candidate skip targets to inspect their heights.\",\n  \"problem\": \"The original CBlockIndex skiplist implementation introduced in #4420 scales as O(log^2 n) rather than O(log n), requiring excessive pointer traversals for deep ancestor lookups. Furthermore, inspecting target block heights directly from memory to decide whether to follow pskip causes CPU cache misses on entries not on the lookup path.\",\n  \"evidence\": [\n    \"Author measurements across heights 500,000 to 1,499,999 show that jumping 210,000 blocks back decreases average pointer dereferences from 56.78 to 25.99 (max from 101 to 36), and jumping 2,016 blocks back decreases average dereferences from 26.20 to 16.19 (max from 43 to 29).\",\n    \"Commit 7ee87e2992 notes that going 144 blocks back previously read 15.0 entries on average to traverse 10.4 entries on path, causing cache misses on the discarded entries.\",\n    \"PR description points to discussion in #33661 confirming the previous layout was O(log^2 n).\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"Contains non-trivial bit-manipulation and tree navigation logic in chain.cpp with formal inline proofs and extensive hash-based regression testing in skiplist_tests.cpp. Skip pointers are strictly in-memory data structures and not serialized to disk.\",\n  \"changed_since_previous\": \"\",\n  \"card\": \"This PR replaces the CBlockIndex skiplist scheme with an O(log n) tree-based layout derived from Eugene W. Myers' random-access stack. CBlockIndex uses pskip pointers to locate ancestor blocks and common ancestors in sub-linear time, but the previous scheme scaled as O(log^2 n) and dereferenced intermediate entries solely to check their height. The new design analytically bounds traversals to 2*floor(log2(H+1))-1 hops and computes target heights on the fly during the walk to eliminate cache misses on unvisited entries. Empirical benchmarks show step counts cut roughly in half for deep jumps (from 56.8 down to 26.0 hops on average for 210,000 blocks back).\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\n      \"validation\"\n    ],\n    \"why\": \"A bug in CBlockIndex traversal logic could return the wrong ancestor or loop indefinitely, corrupting chainstate navigation or causing consensus-critical validation to fail.\"\n  }\n}",
+ "result": {
+  "summary": "Replaces the CBlockIndex skip-pointer scheme with an O(log n) binary-tree construction derived from Eugene W. Myers' applicative random-access stack, bounding ancestor traversals from height H to at most 2*floor(log2(H+1))-1 steps. Updates GetAncestor() to track logical tree coordinates during traversal via a TreeNode helper rather than dereferencing candidate skip targets to inspect their heights.",
+  "problem": "The original CBlockIndex skiplist implementation introduced in #4420 scales as O(log^2 n) rather than O(log n), requiring excessive pointer traversals for deep ancestor lookups. Furthermore, inspecting target block heights directly from memory to decide whether to follow pskip causes CPU cache misses on entries not on the lookup path.",
+  "evidence": [
+   "Author measurements across heights 500,000 to 1,499,999 show that jumping 210,000 blocks back decreases average pointer dereferences from 56.78 to 25.99 (max from 101 to 36), and jumping 2,016 blocks back decreases average dereferences from 26.20 to 16.19 (max from 43 to 29).",
+   "Commit 7ee87e2992 notes that going 144 blocks back previously read 15.0 entries on average to traverse 10.4 entries on path, causing cache misses on the discarded entries.",
+   "PR description points to discussion in #33661 confirming the previous layout was O(log^2 n)."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "Contains non-trivial bit-manipulation and tree navigation logic in chain.cpp with formal inline proofs and extensive hash-based regression testing in skiplist_tests.cpp. Skip pointers are strictly in-memory data structures and not serialized to disk.",
+  "changed_since_previous": "",
+  "card": "This PR replaces the CBlockIndex skiplist scheme with an O(log n) tree-based layout derived from Eugene W. Myers' random-access stack. CBlockIndex uses pskip pointers to locate ancestor blocks and common ancestors in sub-linear time, but the previous scheme scaled as O(log^2 n) and dereferenced intermediate entries solely to check their height. The new design analytically bounds traversals to 2*floor(log2(H+1))-1 hops and computes target heights on the fly during the walk to eliminate cache misses on unvisited entries. Empirical benchmarks show step counts cut roughly in half for deep jumps (from 56.8 down to 26.0 hops on average for 210,000 blocks back).",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "validation"
+   ],
+   "why": "A bug in CBlockIndex traversal logic could return the wrong ancestor or loop indefinitely, corrupting chainstate navigation or causing consensus-critical validation to fail."
+  }
+ }
+}

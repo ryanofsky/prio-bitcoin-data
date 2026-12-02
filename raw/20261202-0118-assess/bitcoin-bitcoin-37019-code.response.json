@@ -1,0 +1,42 @@
+{
+ "run": "run:20261202-0118-assess",
+ "pr": "bitcoin/bitcoin#37019",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-02T01:18:55+00:00",
+ "usage": {
+  "input_tokens": 13289,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1505
+ },
+ "cost_usd": 0.0156105,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Frees HTTP connection slots when the server reaches `-rpcmaxconnections` and new connections are waiting in the kernel's accept queue. When at capacity with incoming connections pending, the HTTP server responds with `Connection: close` on completed requests and evicts the longest-idle keep-alive connection (idle for at least 500 ms) as a fallback.\",\n  \"problem\": \"Idle keep-alive HTTP connections hold onto their connection slots until the client closes them or `-rpcservertimeout` (default 30s) expires. Multi-threaded applications or connection pools (such as the indexer electrs) easily exhaust the `-rpcmaxconnections` pool (default 16), stalling all other RPC and REST traffic\u2014including `bitcoin-cli`\u2014for up to 30 seconds with no error or log message.\",\n  \"evidence\": [\n    \"Author measured on master with 100 clients making one request and remaining open with `-rpcmaxconnections=64`: 62 were answered immediately, and the remaining 38 stalled for 31.1s until reaching `-rpcservertimeout` (PR description).\",\n    \"Author notes practical impact on indexers: 'The popular indexer electrs, for example, fetches blocks over REST with one connection per CPU thread. On a 32-core machine, every batch of blocks it fetches while catching up stalls for about 30 s.' (PR description).\",\n    \"Reported and tracked in issue #36960 ('http: idle keep-alive connections block new clients when max connections is reached').\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"\",\n  \"changed_since_previous\": \"None; the implementation and commits match the previous description.\",\n  \"card\": \"The HTTP server limits concurrent connections to -rpcmaxconnections (default 16), but idle keep-alive connections occupy slots until -rpcservertimeout (default 30 seconds) expires. Multi-threaded clients like indexers easily saturate connection slots while idle, stalling subsequent RPC and REST commands\u2014including bitcoin-cli\u2014for up to 30 seconds without notice. This PR addresses issue #36960 by serving responses with Connection: close when new connections are waiting, and evicting the longest-idle connection (idle >=500 ms) as a fallback. On master, author benchmarks showed 38 out of 100 clients stalling for over 31 seconds before idle slots cleared.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\"rpc_api\"],\n    \"why\": \"Flaws in connection-waiting detection or eviction logic could prematurely reset active client connections or cause busy polling loops in the HTTP I/O thread.\"\n  }\n}",
+ "result": {
+  "summary": "Frees HTTP connection slots when the server reaches `-rpcmaxconnections` and new connections are waiting in the kernel's accept queue. When at capacity with incoming connections pending, the HTTP server responds with `Connection: close` on completed requests and evicts the longest-idle keep-alive connection (idle for at least 500 ms) as a fallback.",
+  "problem": "Idle keep-alive HTTP connections hold onto their connection slots until the client closes them or `-rpcservertimeout` (default 30s) expires. Multi-threaded applications or connection pools (such as the indexer electrs) easily exhaust the `-rpcmaxconnections` pool (default 16), stalling all other RPC and REST traffic\u2014including `bitcoin-cli`\u2014for up to 30 seconds with no error or log message.",
+  "evidence": [
+   "Author measured on master with 100 clients making one request and remaining open with `-rpcmaxconnections=64`: 62 were answered immediately, and the remaining 38 stalled for 31.1s until reaching `-rpcservertimeout` (PR description).",
+   "Author notes practical impact on indexers: 'The popular indexer electrs, for example, fetches blocks over REST with one connection per CPU thread. On a 32-core machine, every batch of blocks it fetches while catching up stalls for about 30 s.' (PR description).",
+   "Reported and tracked in issue #36960 ('http: idle keep-alive connections block new clients when max connections is reached')."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "",
+  "changed_since_previous": "None; the implementation and commits match the previous description.",
+  "card": "The HTTP server limits concurrent connections to -rpcmaxconnections (default 16), but idle keep-alive connections occupy slots until -rpcservertimeout (default 30 seconds) expires. Multi-threaded clients like indexers easily saturate connection slots while idle, stalling subsequent RPC and REST commands\u2014including bitcoin-cli\u2014for up to 30 seconds without notice. This PR addresses issue #36960 by serving responses with Connection: close when new connections are waiting, and evicting the longest-idle connection (idle >=500 ms) as a fallback. On master, author benchmarks showed 38 out of 100 clients stalling for over 31 seconds before idle slots cleared.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "rpc_api"
+   ],
+   "why": "Flaws in connection-waiting detection or eviction logic could prematurely reset active client connections or cause busy polling loops in the HTTP I/O thread."
+  }
+ }
+}

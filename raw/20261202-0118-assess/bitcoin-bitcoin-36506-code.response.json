@@ -1,0 +1,43 @@
+{
+ "run": "run:20261202-0118-assess",
+ "pr": "bitcoin/bitcoin#36506",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-02T01:18:42+00:00",
+ "usage": {
+  "input_tokens": 15252,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1578
+ },
+ "cost_usd": 0.0173565,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Fixes four edge cases in transaction orphanage handling, rejection filtering, and txrequest tracking that stall opportunistic 1-parent-1-child (1p1c) transaction relay. It transfers orphan reconsideration to remaining announcers when the assigned peer disconnects, stops adding known transactions (TX_CONFLICT or DIFFERENT_WITNESS) to reject filters, avoids evicting child orphans on package feerate failures caused by malleated parents, and introduces type-aware forgetting in TxRequestTracker so witnessless parent rejections do not cancel txid parent requests.\",\n  \"problem\": \"Peers or adversaries can stall legitimate CPFP fee bumps and prevent valid transactions from entering the mempool. Disconnecting after being assigned an orphan leaves the orphan stuck unconsidered, reject filters poisoned with known transactions cause children to be dropped after parents leave the mempool, malleated low-feerate parent submissions purge valid child orphans across all announcers, and rejecting witnessless parents cancels txid-based missing parent resolution across all peers.\",\n  \"evidence\": [\n    \"PR description: 'Resolves a few key weaknesses in 1p1c relay, focusing on issues that can be easily achieved on average cpfp behavior.'\",\n    \"Commit fc024e7ae1: 'If that announcer disconnects or is evicted first, the orphan is never retried, and re-announcements by the other announcers don't fetch it again since it is already held. This keeps e.g. a CPFP child of a parent that pays for itself out of the mempool until the orphan is evicted, and an announcer can cause it on purpose.'\",\n    \"Commit 744f2773ca: 'For a witnessless copy that is also the txid, so if the known parent then left the mempool before the next block, a child arriving afterwards was dropped as having a rejected parent.'\",\n    \"Commit a0545eb857: 'When a 1p1c package fails the package feerate check, the child gets a TX_RECONSIDERABLE result, and ProcessPackageResult passed it to ProcessInvalidTx, which erased the child from the orphanage for all of its announcers.'\"\n  ],\n  \"dependencies\": {\n   \"depends_on\": [],\n   \"enables\": []\n  },\n  \"scope_notes\": \"Touches core P2P txdownload and orphan structures (TxOrphanage, TxRequestTracker, and TxDownloadManagerImpl) alongside unit tests and fuzz harness updates in addition to functional tests.\",\n  \"changed_since_previous\": \"No substantial structural changes to the commits or diff; minor rebase or polish since the previous version.\",\n  \"card\": \"This PR fixes four distinct liveness vulnerabilities in 1-parent-1-child (1p1c) package relay and orphan handling that allow peers to inadvertently or intentionally stall CPFP fee bumps. Previously, peer disconnections could permanently stall orphan reconsideration, reject filters could be poisoned by known transactions or witnessless copies, malleated parent announcements could purge valid child orphans across all peers, and witnessless parent rejections canceled pending txid orphan-parent requests. The patch ensures orphan handover on disconnect, prevents known transactions from entering reject filters, preserves orphans across package feerate failures, and adds typed announcement tracking in TxRequestTracker.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n   \"level\": \"high\",\n   \"touches\": [\"p2p\"],\n   \"why\": \"Mistakes in orphan handling, rejection filters, or TxRequestTracker could cause nodes to fail to download or relay valid transactions, desynchronizing mempools or creating network-wide relay stalls.\"\n  }\n}",
+ "result": {
+  "summary": "Fixes four edge cases in transaction orphanage handling, rejection filtering, and txrequest tracking that stall opportunistic 1-parent-1-child (1p1c) transaction relay. It transfers orphan reconsideration to remaining announcers when the assigned peer disconnects, stops adding known transactions (TX_CONFLICT or DIFFERENT_WITNESS) to reject filters, avoids evicting child orphans on package feerate failures caused by malleated parents, and introduces type-aware forgetting in TxRequestTracker so witnessless parent rejections do not cancel txid parent requests.",
+  "problem": "Peers or adversaries can stall legitimate CPFP fee bumps and prevent valid transactions from entering the mempool. Disconnecting after being assigned an orphan leaves the orphan stuck unconsidered, reject filters poisoned with known transactions cause children to be dropped after parents leave the mempool, malleated low-feerate parent submissions purge valid child orphans across all announcers, and rejecting witnessless parents cancels txid-based missing parent resolution across all peers.",
+  "evidence": [
+   "PR description: 'Resolves a few key weaknesses in 1p1c relay, focusing on issues that can be easily achieved on average cpfp behavior.'",
+   "Commit fc024e7ae1: 'If that announcer disconnects or is evicted first, the orphan is never retried, and re-announcements by the other announcers don't fetch it again since it is already held. This keeps e.g. a CPFP child of a parent that pays for itself out of the mempool until the orphan is evicted, and an announcer can cause it on purpose.'",
+   "Commit 744f2773ca: 'For a witnessless copy that is also the txid, so if the known parent then left the mempool before the next block, a child arriving afterwards was dropped as having a rejected parent.'",
+   "Commit a0545eb857: 'When a 1p1c package fails the package feerate check, the child gets a TX_RECONSIDERABLE result, and ProcessPackageResult passed it to ProcessInvalidTx, which erased the child from the orphanage for all of its announcers.'"
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "Touches core P2P txdownload and orphan structures (TxOrphanage, TxRequestTracker, and TxDownloadManagerImpl) alongside unit tests and fuzz harness updates in addition to functional tests.",
+  "changed_since_previous": "No substantial structural changes to the commits or diff; minor rebase or polish since the previous version.",
+  "card": "This PR fixes four distinct liveness vulnerabilities in 1-parent-1-child (1p1c) package relay and orphan handling that allow peers to inadvertently or intentionally stall CPFP fee bumps. Previously, peer disconnections could permanently stall orphan reconsideration, reject filters could be poisoned by known transactions or witnessless copies, malleated parent announcements could purge valid child orphans across all peers, and witnessless parent rejections canceled pending txid orphan-parent requests. The patch ensures orphan handover on disconnect, prevents known transactions from entering reject filters, preserves orphans across package feerate failures, and adds typed announcement tracking in TxRequestTracker.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "high",
+   "touches": [
+    "p2p"
+   ],
+   "why": "Mistakes in orphan handling, rejection filters, or TxRequestTracker could cause nodes to fail to download or relay valid transactions, desynchronizing mempools or creating network-wide relay stalls."
+  }
+ }
+}

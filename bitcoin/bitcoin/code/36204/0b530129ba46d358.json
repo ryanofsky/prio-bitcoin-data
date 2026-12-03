@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-03T01:25:34+00:00",
+ "card": "Adds a request completion deadline to the HTTP server to disconnect clients that fail to finish transmitting an HTTP request within -rpcservertimeout. Currently, the server timeout only resets on read inactivity, allowing a client trickling bytes to hold an HTTP connection slot indefinitely without triggering authentication. Because slots are limited (default 16 via -rpcmaxconnections), an unauthenticated client can exhaust them and block legitimate RPC callers. The author reproduces the lockout with trickled requests but notes impact is limited because the RPC server binds to localhost by default.",
+ "changed_since_previous": "The implementation approach remains the same, structured across two commits: one introducing tests for slot exhaustion by unfinished requests, followed by the timeout implementation and test updates.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description reproduces the DoS: starting a node with -rpcmaxconnections=2 and trickling 'GET / HTTP/1.1\\r\\n' one byte every ten seconds across two sockets causes bitcoin-cli getblockcount to hang indefinitely.",
+  "PR author notes that 'The impact is low because RPC port binds to localhost by default, so this is a robustness fix rather than a remotely exploitable security issue.'"
+ ],
+ "head_sha": "1dfe11b66622daa3e0699e962480fb5d5f653616",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36204,
+ "patch_id": "0b530129ba46d358",
+ "problem": "Currently, -rpcservertimeout is an idle timeout that resets on every read. A client that trickles bytes indefinitely without finishing a request holds a connection slot open forever without reaching authentication, allowing a small number of connections to hit -rpcmaxconnections and lock out legitimate RPC calls.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "rpc_api"
+  ],
+  "why": "A bug in connection deadline tracking could drop legitimate, slow, or pipelined RPC connections prematurely."
+ },
+ "run": "run:20261203-0125-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 372,
+  "deletions": 11,
+  "files": 4,
+  "test_lines": 320
+ },
+ "summary": "Adds an unextendable request completion deadline to the internal HTTP server to disconnect clients that start sending an HTTP request but fail to complete it within -rpcservertimeout. The timer arms when the first byte of a request is read, is cleared once the request is fully parsed, and restarts while the server transmits response bytes to the client.",
+ "uncertainties": []
+}

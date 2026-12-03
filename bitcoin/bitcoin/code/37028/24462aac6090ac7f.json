@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-03T01:26:02+00:00",
+ "card": "Validation currently marks a block as new before writing it to disk. If block storage fails, P2P message handling still treats the block as received, clearing in-flight download requests and updating peer announcement timestamps for a block the node failed to store. This change sets the new-block flag only after the block is written to disk and recorded in the index, backed by a unit test simulating write failures.",
+ "changed_since_previous": "Added unit test coverage in `src/test/chainstate_write_tests.cpp` to verify that `ProcessNewBlock` reports `new_block = false` upon block file open or write failure.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description and commit 074945e506 explain that on failed block write, `PeerManagerImpl::ProcessBlock` still updates the peer's last-block time and clears in-flight requests for the block",
+  "Commit 0bf51183fc adds a test case in `src/test/chainstate_write_tests.cpp` demonstrating that `ProcessNewBlock` sets `new_block = false` when saving to disk fails"
+ ],
+ "head_sha": "074945e50672da8afa6ec874a1556fe59b819f37",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37028,
+ "patch_id": "24462aac6090ac7f",
+ "problem": "When writing a block to disk fails, `AcceptBlock` has already set `fNewBlock = true`. Consequently, `PeerManagerImpl::ProcessBlock` mistakenly updates peer block announcement times and clears in-flight block download requests for a block the node never stored.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "validation",
+   "p2p"
+  ],
+  "why": "Altering when a block is signaled as new affects peer manager in-flight block tracking and download state after storage errors."
+ },
+ "run": "run:20261203-0125-assess",
+ "scope_notes": "A minimal two-line change in validation logic accompanied by a unit test in chainstate write tests.",
+ "size": {
+  "additions": 13,
+  "deletions": 1,
+  "files": 2,
+  "test_lines": 12
+ },
+ "summary": "Sets the `fNewBlock` flag in `ChainstateManager::AcceptBlock` only after the block has been successfully written to disk and its position recorded in the block index. This prevents failed block writes from signalling to peer management that a new block was accepted.",
+ "uncertainties": []
+}

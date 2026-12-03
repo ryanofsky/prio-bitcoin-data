@@ -1,0 +1,42 @@
+{
+ "run": "run:20261203-0125-assess",
+ "pr": "bitcoin/bitcoin#36548",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-03T01:25:48+00:00",
+ "usage": {
+  "input_tokens": 13712,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1470
+ },
+ "cost_usd": 0.0157965,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Serves disk-backed non-witness MSG_BLOCK P2P requests by stripping witness data in place from raw block bytes rather than deserializing into full CBlock objects and reserializing. Introduces StripBlockWitness and BlockManager::ReadBlockWithoutWitness, which verify header proof of work and the expected hash before compacting the buffer. Signet blocks and in-memory recent blocks bypass this optimization and continue using the existing ReadBlock path.\",\n  \"problem\": \"Serving disk-backed MSG_BLOCK requests currently deserializes the entire block into heap-allocated CBlock and CTransaction structures before serializing it without witnesses. This incurs CPU, memory allocation, and transaction-rehashing overhead that MSG_WITNESS_BLOCK avoids.\",\n  \"evidence\": [\n    \"Author microbenchmarks in the PR description show an 8.7x speedup for block 413567 (3.204 ms down to 0.369 ms, and 8.944 ms down to 1.026 ms with synthetic witnesses added).\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": [\n      \"#36476\"\n    ]\n  },\n  \"scope_notes\": \"\",\n  \"changed_since_previous\": \"Explicitly rejects Signet in ReadBlockWithoutWitness at runtime so release builds return an I/O error instead of relying on an assertion, and adds a functional test verifying that Signet block serving validates the coinbase block solution.\",\n  \"card\": \"Optimizes disk-backed MSG_BLOCK P2P responses by reading raw block bytes from disk and stripping witness data in place rather than fully deserializing into CBlock objects and reserializing. This eliminates heap allocations and transaction rehashing when serving blocks to non-witness peers. Microbenchmarks in the description report an 8.7x speedup in block read and message preparation. Efficient MSG_BLOCK serving is also cited as useful for proposed witnessless assumevalid IBD in issue #36476.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"high\",\n    \"touches\": [\n      \"p2p\"\n    ],\n    \"why\": \"A parsing or offset bug in in-place witness stripping could send malformed block data to peers requesting MSG_BLOCK, causing them to reject blocks or disconnect the serving node.\"\n  }\n}",
+ "result": {
+  "summary": "Serves disk-backed non-witness MSG_BLOCK P2P requests by stripping witness data in place from raw block bytes rather than deserializing into full CBlock objects and reserializing. Introduces StripBlockWitness and BlockManager::ReadBlockWithoutWitness, which verify header proof of work and the expected hash before compacting the buffer. Signet blocks and in-memory recent blocks bypass this optimization and continue using the existing ReadBlock path.",
+  "problem": "Serving disk-backed MSG_BLOCK requests currently deserializes the entire block into heap-allocated CBlock and CTransaction structures before serializing it without witnesses. This incurs CPU, memory allocation, and transaction-rehashing overhead that MSG_WITNESS_BLOCK avoids.",
+  "evidence": [
+   "Author microbenchmarks in the PR description show an 8.7x speedup for block 413567 (3.204 ms down to 0.369 ms, and 8.944 ms down to 1.026 ms with synthetic witnesses added)."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": [
+    "#36476"
+   ]
+  },
+  "scope_notes": "",
+  "changed_since_previous": "Explicitly rejects Signet in ReadBlockWithoutWitness at runtime so release builds return an I/O error instead of relying on an assertion, and adds a functional test verifying that Signet block serving validates the coinbase block solution.",
+  "card": "Optimizes disk-backed MSG_BLOCK P2P responses by reading raw block bytes from disk and stripping witness data in place rather than fully deserializing into CBlock objects and reserializing. This eliminates heap allocations and transaction rehashing when serving blocks to non-witness peers. Microbenchmarks in the description report an 8.7x speedup in block read and message preparation. Efficient MSG_BLOCK serving is also cited as useful for proposed witnessless assumevalid IBD in issue #36476.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "high",
+   "touches": [
+    "p2p"
+   ],
+   "why": "A parsing or offset bug in in-place witness stripping could send malformed block data to peers requesting MSG_BLOCK, causing them to reject blocks or disconnect the serving node."
+  }
+ }
+}

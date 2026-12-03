@@ -1,0 +1,44 @@
+{
+ "assessed_at": "2026-12-03T01:26:22+00:00",
+ "card": "Prevents BlockFilterIndex and CoinStatsIndex from failing to restart after chain reorganizations. If a node restarts or rewinds after a reorg replaces height-keyed index records before the durable locator updates, BlockFilterIndex fails to find preserved headers and CoinStatsIndex misinterprets hash entries using the height schema, causing fatal startup errors. The fix uses index_util::LookUpOne() across both indexes to correctly fall back to and decode entries preserved by hash.",
+ "changed_since_previous": "",
+ "confidence": "medium",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'A reorg can overwrite height-keyed index entries while the committed locator still points to the displaced branch... A later restart can therefore fail even though the required index data is still present.'",
+  "Commit f1f13b8d87: 'If the node crashes in that window, startup can fail because the index looks for its locator block's header by height, even though the header is still stored by hash.'",
+  "Commit 411ecaa6c6: 'CoinStats height entries store a block hash and value, while preserved hash entries store only the value. During a rewind, RevertBlock() tries to decode the preserved entry as a height-entry pair, so restart fails when a replacement branch occupies the expected parent's height.'"
+ ],
+ "head_sha": "411ecaa6c6318c1595bf3a76dab1a996b5b44d2b",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37044,
+ "patch_id": "nopatch",
+ "problem": "During a chain reorganization, height-keyed index entries can be overwritten while the persisted locator still points to a displaced branch. On restart or rewind, BlockFilterIndex fails because it only searches by height, and CoinStatsIndex fails because RevertBlock() attempts to decode hash-keyed entries using the height-keyed format, producing fatal initialization errors even though the required index data is still present in the database.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "other",
+   "tests"
+  ],
+  "why": "Flaws in index lookup or rewind handling could corrupt index databases or cause fatal index errors on startup after a reorg."
+ },
+ "run": "run:20261203-0125-assess",
+ "scope_notes": "Adds two regression tests characterizing the restart failure conditions for block filter and coinstats indexes respectively.",
+ "size": {
+  "additions": 50,
+  "deletions": 41,
+  "files": 4,
+  "test_lines": null
+ },
+ "summary": "Fixes restart and rewind failures in BlockFilterIndex and CoinStatsIndex that can occur after a chain reorganization. When a reorg overwrites height-keyed entries before locator updates are committed, index lookups in ReadFilterHeader() and RevertBlock() now use index_util::LookUpOne() to fall back to hash-keyed entries and decode them using their stored schema.",
+ "uncertainties": [
+  "Diff was omitted from the prompt, so specific database key formatting and helper logic cannot be directly verified."
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2026-12-03T01:26:32+00:00",
+ "card": "This PR replaces MurmurHash3 in CRollingBloomFilter with SipHash-2-4, deriving multiple bit positions by seeding a xoroshiro128++ generator from a single SipHash invocation. This improves hash collision resistance for internal rolling bloom filters while significantly speeding up operations; benchmarked 32-byte element insertions dropped from 178.5 ns to 56.5 ns and hits from 164.8 ns to 52.8 ns. CBloomFilter remains untouched to preserve BIP37 compatibility.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author's benchmarks show 32-byte element insertions drop from 178.5 ns to 56.5 ns (or 1,467.9 ns to 387.9 ns on large filters) and hits drop from 164.8 ns to 52.8 ns, with misses slightly increasing from 32.1 ns to 43.4 ns.",
+  "Commit ac56107d1f notes that MurmurHash3 is a 'weak and outdated hash function' and that SipHash-2-4 is the standard function used across the codebase for hash table positions."
+ ],
+ "head_sha": "ac56107d1ff39cd156fd33dca162b1d4b59a3bcd",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37087,
+ "patch_id": "nopatch",
+ "problem": "CRollingBloomFilter uses MurmurHash3, which is weak against collision attacks and outdated compared to the keyed SipHash used elsewhere in the codebase. Invoking SipHash once per bit position would be prohibitively slow for filters configured with low false-positive rates.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "A flaw in rolling bloom filter indexing or collision rates could cause nodes to misreport inventory or leak transactions and addresses over P2P."
+ },
+ "run": "run:20261203-0125-assess",
+ "scope_notes": "Leaves CBloomFilter unchanged because MurmurHash3 is part of the BIP37 consensus/P2P specification.",
+ "size": {
+  "additions": 159,
+  "deletions": 34,
+  "files": 6,
+  "test_lines": null
+ },
+ "summary": "Replaces MurmurHash3 with SipHash-2-4 in CRollingBloomFilter. To avoid the overhead of multiple SipHash evaluations per element, it computes a single 64-bit SipHash and uses it to seed a xoroshiro128++ pseudo-random generator to derive all required bit positions. The change also adds fuzz tests, unit tests, and dedicated benchmarks for insertions, hits, and misses.",
+ "uncertainties": []
+}

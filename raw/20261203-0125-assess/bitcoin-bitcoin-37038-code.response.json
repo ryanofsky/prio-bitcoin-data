@@ -1,0 +1,42 @@
+{
+ "run": "run:20261203-0125-assess",
+ "pr": "bitcoin/bitcoin#37038",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-03T01:26:19+00:00",
+ "usage": {
+  "input_tokens": 18867,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2232
+ },
+ "cost_usd": 0.02252025,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"This pull request stores spent coins in the primary chainstate cache (CoinsTip) compactly between database flushes. Instead of retaining spent coins as full entries in the cacheCoins map (~128 bytes plus bucket overhead) until flushed to LevelDB, spent coins are periodically migrated to a sorted vector of COutPoints (~36 bytes) fronted by a blocked Bloom filter for fast negative lookups. At flush time, the compact spents vector is passed to BatchWrite() and erased from LevelDB in the same atomic batch.\",\n  \"problem\": \"During IBD and reindexing, spent coins that were previously flushed to disk must remain in cache memory until the next flush so they can be deleted from the database. Retaining them in cacheCoins consumes ~140 bytes per entry even though only the 36-byte outpoint is needed to record the spend. This prematurely exhausts the dbcache budget, triggering frequent cache flushes, extra LevelDB reads and writes, and higher SSD wear.\",\n  \"evidence\": [\n    \"Author reindex-chainstate benchmarks with dbcache=1000 show wall-clock reductions of 12.6% to 14.7% on a Raspberry Pi 4 (to height 600k), 5.3% on a SATA HDD (to height 974k), and 2.1% on an NVMe SSD (to height 974k) (PR description)\",\n    \"On NVMe SSD, the author measured an 8% reduction in CPU time, 15% fewer device writes via SMART (678 vs 798 GB), and an approximately 30% reduction in flushes (PR description)\",\n    \"LevelDB reads dropped by 11% on NVMe and by 6% to 12% on the Raspberry Pi (PR description)\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"Touches CCoinsViewCache and CCoinsViewDB::BatchWrite, altering the BatchWrite interface across the codebase to accept CompactSpentsList. Fuzz targets and coins simulation tests are updated to randomize the compaction threshold. A new header src/coinsfilter.h introduces a custom blocked Bloom filter with UBSan suppressions for intentional integer wraparound.\",\n  \"changed_since_previous\": \"\",\n  \"card\": \"This pull request modifies the primary UTXO cache to store spent coin entries in a compact sorted vector of outpoints backed by a blocked Bloom filter, rather than retaining full cache entries in memory until the next disk flush. Currently, coins spent after having been flushed to disk must remain in memory until the next flush cycle to ensure deletion from LevelDB, consuming around 140 bytes per map entry despite only needing the 36-byte outpoint. Reducing the footprint of spent coins to roughly 40 bytes increases effective cache capacity, reducing cache-full flushes, disk I/O, and LevelDB read/write wear during initial block download and reindexing. Author benchmarks for reindexing with dbcache=1000 show wall-clock time reductions of 12.6 to 14.7 percent on a Raspberry Pi 4 and 5.3 percent on a SATA HDD, alongside 30 percent fewer flushes and a 15 percent drop in disk writes on NVMe SSDs. The change is restricted to the CoinsTip cache and preserves atomic batch write guarantees to LevelDB.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"high\",\n    \"touches\": [\n      \"validation\"\n    ],\n    \"why\": \"A bug in compact spent coin tracking or shadowed entry removal could delete an active unspent coin or fail to delete a spent coin on disk, corrupting the chainstate database and causing consensus or validation divergence.\"\n  }\n}",
+ "result": {
+  "summary": "This pull request stores spent coins in the primary chainstate cache (CoinsTip) compactly between database flushes. Instead of retaining spent coins as full entries in the cacheCoins map (~128 bytes plus bucket overhead) until flushed to LevelDB, spent coins are periodically migrated to a sorted vector of COutPoints (~36 bytes) fronted by a blocked Bloom filter for fast negative lookups. At flush time, the compact spents vector is passed to BatchWrite() and erased from LevelDB in the same atomic batch.",
+  "problem": "During IBD and reindexing, spent coins that were previously flushed to disk must remain in cache memory until the next flush so they can be deleted from the database. Retaining them in cacheCoins consumes ~140 bytes per entry even though only the 36-byte outpoint is needed to record the spend. This prematurely exhausts the dbcache budget, triggering frequent cache flushes, extra LevelDB reads and writes, and higher SSD wear.",
+  "evidence": [
+   "Author reindex-chainstate benchmarks with dbcache=1000 show wall-clock reductions of 12.6% to 14.7% on a Raspberry Pi 4 (to height 600k), 5.3% on a SATA HDD (to height 974k), and 2.1% on an NVMe SSD (to height 974k) (PR description)",
+   "On NVMe SSD, the author measured an 8% reduction in CPU time, 15% fewer device writes via SMART (678 vs 798 GB), and an approximately 30% reduction in flushes (PR description)",
+   "LevelDB reads dropped by 11% on NVMe and by 6% to 12% on the Raspberry Pi (PR description)"
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "Touches CCoinsViewCache and CCoinsViewDB::BatchWrite, altering the BatchWrite interface across the codebase to accept CompactSpentsList. Fuzz targets and coins simulation tests are updated to randomize the compaction threshold. A new header src/coinsfilter.h introduces a custom blocked Bloom filter with UBSan suppressions for intentional integer wraparound.",
+  "changed_since_previous": "",
+  "card": "This pull request modifies the primary UTXO cache to store spent coin entries in a compact sorted vector of outpoints backed by a blocked Bloom filter, rather than retaining full cache entries in memory until the next disk flush. Currently, coins spent after having been flushed to disk must remain in memory until the next flush cycle to ensure deletion from LevelDB, consuming around 140 bytes per map entry despite only needing the 36-byte outpoint. Reducing the footprint of spent coins to roughly 40 bytes increases effective cache capacity, reducing cache-full flushes, disk I/O, and LevelDB read/write wear during initial block download and reindexing. Author benchmarks for reindexing with dbcache=1000 show wall-clock time reductions of 12.6 to 14.7 percent on a Raspberry Pi 4 and 5.3 percent on a SATA HDD, alongside 30 percent fewer flushes and a 15 percent drop in disk writes on NVMe SSDs. The change is restricted to the CoinsTip cache and preserves atomic batch write guarantees to LevelDB.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "high",
+   "touches": [
+    "validation"
+   ],
+   "why": "A bug in compact spent coin tracking or shadowed entry removal could delete an active unspent coin or fail to delete a spent coin on disk, corrupting the chainstate database and causing consensus or validation divergence."
+  }
+ }
+}

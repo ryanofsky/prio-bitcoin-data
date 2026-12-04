@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-04T01:21:16+00:00",
+ "card": "Rewrites the torcontrol fuzz target to route traffic through a mocked DynSock connection to a simulated Tor daemon rather than invoking TorController callbacks directly. The simulated Tor answers commands with valid wire replies for PROTOCOLINFO, SAFECOOKIE challenges, GETINFO, and ADD_ONION, while verifying that the controller only uses offered auth methods, uses fresh nonces, preserves passwords, and advertises the correct onion service. It also fixes a bug in the DynSock::Wait test utility where sockets deleted themselves. The author reports that line coverage on src/torcontrol.cpp increases from 52% to 81% and that the target can reproduce the escaping bug fixed in #36637 within a few hundred runs.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author reports in PR description: 'Line coverage of src/torcontrol.cpp goes from 52% on master to 81% after a 10-minute local run.'",
+  "Commit fdc08cbc96 notes that the new target 'Finds the escaping bug fixed in #36637 within a few hundred runs.'",
+  "Commit 04b33d93f9 documents the DynSock bug: 'Wait() wrapped this in an owning shared_ptr to call WaitMany(), so the socket was deleted once that temporary went out of scope.'"
+ ],
+ "head_sha": "fdc08cbc96af4aae8e5b0f943ca2066e416b432f",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36822,
+ "patch_id": "aef9ca4152e9637c",
+ "problem": "The existing `torcontrol` fuzz target bypassed socket parsing entirely by feeding arbitrary strings directly into internal callbacks and capping reply lines at 16 characters, leaving wire parsing (`ProcessBuffer()`, `ReceiveAndProcess()`) untested and making successful handshakes virtually unreachable. In addition, `DynSock::Wait()` wrapped `this` in an owning `shared_ptr`, causing callers' sockets to be deleted as soon as the temporary went out of scope.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "tests"
+  ],
+  "why": "Touches only fuzz harness code and test socket utilities; a mistake could cause false test failures or leave Tor control edge cases untested."
+ },
+ "run": "run:20261204-0120-assess",
+ "scope_notes": "Changes the input format of the fuzz target, requiring a refresh of the `qa-assets` fuzz seed corpus.",
+ "size": {
+  "additions": 454,
+  "deletions": 30,
+  "files": 2,
+  "test_lines": 484
+ },
+ "summary": "Rewrites the `torcontrol` fuzz target to drive a real `TorControlConnection` over a mocked `DynSock` connection with a simulated Tor control endpoint, replacing direct invocations of controller callbacks. The simulated endpoint provides structured wire-format responses for commands like PROTOCOLINFO, SAFECOOKIE authentication, GETINFO, and ADD_ONION, while asserting protocol invariants such as auth method restrictions, nonce uniqueness, port mappings, and password preservation. The PR also fixes a bug in the `DynSock::Wait()` test utility where the socket deleted itself upon returning.",
+ "uncertainties": []
+}

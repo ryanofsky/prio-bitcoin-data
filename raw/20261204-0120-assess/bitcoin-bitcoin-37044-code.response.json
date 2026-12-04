@@ -1,0 +1,41 @@
+{
+ "run": "run:20261204-0120-assess",
+ "pr": "bitcoin/bitcoin#37044",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-04T01:21:11+00:00",
+ "usage": {
+  "input_tokens": 6176,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 612
+ },
+ "cost_usd": 0.006927,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Fixes restart and rewind failures in BlockFilterIndex and CoinStatsIndex when a node restarts after a chain reorganization. When replacement blocks overwrite height-keyed database entries while a locator still points to a displaced branch, lookups in ReadFilterHeader() and RevertBlock() now use index_util::LookUpOne() to fall back to hash-keyed entries and decode them using their actual stored schema.\",\n  \"problem\": \"If a node halts or restarts after a chain reorganization overwrites height-keyed index entries while the persisted locator remains on the displaced branch, restart or rewind can fail fatally. BlockFilterIndex::ReadFilterHeader() only looks up records by height and fails to check hash entries, while CoinStatsIndex::RevertBlock() attempts to decode hash entries as (hash, value) pairs instead of single values, causing deserialization failures and preventing node startup even though the necessary index data exists.\",\n  \"evidence\": [\n    \"Commit f1f13b8d87: 'If the node crashes in that window, startup can fail because the index looks for its locator block's header by height, even though the header is still stored by hash.'\",\n    \"Commit 411ecaa6c6: 'CoinStats height entries store a block hash and value, while preserved hash entries store only the value. During a rewind, RevertBlock() tries to decode the preserved entry as a height-entry pair, so restart fails when a replacement branch occupies the expected parent's height.'\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"\",\n  \"changed_since_previous\": \"Now includes functional and unit test coverage in feature_coinstatsindex.py and blockfilter_index_tests.cpp reproducing and verifying the crash/restart scenarios.\",\n  \"card\": \"Prevents BlockFilterIndex and CoinStatsIndex from failing to restart or rewind after chain reorganizations. When a reorg overwrites height-keyed database records before the index locator advances, BlockFilterIndex fails to find preserved headers because it only searches by height, and CoinStatsIndex attempts to decode hash-keyed entries using the height-keyed format, causing fatal deserialization errors during startup. The fix adopts index_util::LookUpOne() in both indexes so lookups correctly fall back to hash-keyed records and deserialize using their stored schema.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"low\",\n    \"touches\": [\n      \"other\"\n    ],\n    \"why\": \"Touches reading logic in secondary index databases (block filter and coinstats); a mistake would cause index sync/rewind failures or incorrect index metrics without affecting consensus or UTXO validation.\"\n  }\n}",
+ "result": {
+  "summary": "Fixes restart and rewind failures in BlockFilterIndex and CoinStatsIndex when a node restarts after a chain reorganization. When replacement blocks overwrite height-keyed database entries while a locator still points to a displaced branch, lookups in ReadFilterHeader() and RevertBlock() now use index_util::LookUpOne() to fall back to hash-keyed entries and decode them using their actual stored schema.",
+  "problem": "If a node halts or restarts after a chain reorganization overwrites height-keyed index entries while the persisted locator remains on the displaced branch, restart or rewind can fail fatally. BlockFilterIndex::ReadFilterHeader() only looks up records by height and fails to check hash entries, while CoinStatsIndex::RevertBlock() attempts to decode hash entries as (hash, value) pairs instead of single values, causing deserialization failures and preventing node startup even though the necessary index data exists.",
+  "evidence": [
+   "Commit f1f13b8d87: 'If the node crashes in that window, startup can fail because the index looks for its locator block's header by height, even though the header is still stored by hash.'",
+   "Commit 411ecaa6c6: 'CoinStats height entries store a block hash and value, while preserved hash entries store only the value. During a rewind, RevertBlock() tries to decode the preserved entry as a height-entry pair, so restart fails when a replacement branch occupies the expected parent's height.'"
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "",
+  "changed_since_previous": "Now includes functional and unit test coverage in feature_coinstatsindex.py and blockfilter_index_tests.cpp reproducing and verifying the crash/restart scenarios.",
+  "card": "Prevents BlockFilterIndex and CoinStatsIndex from failing to restart or rewind after chain reorganizations. When a reorg overwrites height-keyed database records before the index locator advances, BlockFilterIndex fails to find preserved headers because it only searches by height, and CoinStatsIndex attempts to decode hash-keyed entries using the height-keyed format, causing fatal deserialization errors during startup. The fix adopts index_util::LookUpOne() in both indexes so lookups correctly fall back to hash-keyed records and deserialize using their stored schema.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "low",
+   "touches": [
+    "other"
+   ],
+   "why": "Touches reading logic in secondary index databases (block filter and coinstats); a mistake would cause index sync/rewind failures or incorrect index metrics without affecting consensus or UTXO validation."
+  }
+ }
+}

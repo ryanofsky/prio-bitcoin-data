@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-05T01:21:46+00:00",
+ "card": "Bitcoin Core returned an empty HTTP 403 response when requests were denied by -rpcwhitelist, causing clients to see vague transport errors and causing bitcoin-cli over IPC to report JSON type errors due to the missing body. This PR replaces empty 403 replies with structured JSON-RPC error objects using new codes RPC_METHOD_NOT_PERMITTED (-38) and RPC_REQUEST_NOT_EXECUTED (-39). JSON-RPC 2.0 and batch requests now receive HTTP 200 with per-request errors (or HTTP 204 for refused notifications), while legacy 1.x requests receive HTTP 403 with an error payload. The change also splits connection metadata into a JSONRPCClient struct and fixes error reporting in bitcoin-cli -generate.",
+ "changed_since_previous": "Added a commit to reset parsed fields (`id`, `m_json_version`, `m_notification`) at the start of `JSONRPCRequest::parse()` to prevent reused request objects from retaining state from prior requests.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'The empty reply causes a concrete problem when JSON-RPC requests are sent over IPC instead of HTTP: bitcoin-cli -ipcconnect receives only the response body, so a refused call prints a JSON type error instead of a permission error, as described in a private security review'",
+  "PR description / doc/JSON-RPC-interface.md: Documented behavior requires JSON-RPC 2.0 requests to report RPC-level errors as JSON-RPC error objects with HTTP 200 rather than empty HTTP error statuses",
+  "Commit d94f19479f: 'When generatetoaddress returns a JSON-RPC error, -generate prints the address with \"blocks\": null and exits successfully. Return the reply as it is when it has an error, so bitcoin-cli prints the error and exits with its code'"
+ ],
+ "head_sha": "7c1c2320ecc5eb3ef09ad530c5daedc03ae4556f",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36753,
+ "patch_id": "d5ae51c9272e53f4",
+ "problem": "`-rpcwhitelist` denials previously produced an HTTP 403 response with an empty body. For JSON-RPC 2.0 requests, this violated specification requirements to return JSON-RPC error bodies with HTTP 200. Over IPC (`bitcoin-cli -ipcconnect`), which receives only response bodies without HTTP status codes, an empty reply resulted in confusing JSON parse/type errors. In addition, batches containing denied calls could not return individual error details, and `bitcoin-cli -generate` ignored errors from `generatetoaddress` by printing null blocks and exiting successfully.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "rpc_api"
+  ],
+  "why": "Changes HTTP status codes and response bodies for whitelist-rejected RPC requests, which could break external clients that strictly depend on HTTP 403 statuses or empty payloads."
+ },
+ "run": "run:20261205-0121-assess",
+ "scope_notes": "Refactors RPC request handling by introducing `JSONRPCClient` to separate connection state from request state, and splits batch processing out into `ExecuteBatch()`.",
+ "size": {
+  "additions": 494,
+  "deletions": 127,
+  "files": 13,
+  "test_lines": 201
+ },
+ "summary": "Reports `-rpcwhitelist` rejections as structured JSON-RPC errors instead of empty HTTP 403 responses. Adds error codes `RPC_METHOD_NOT_PERMITTED` (-38) for refused commands and `RPC_REQUEST_NOT_EXECUTED` (-39) for other commands held back in a rejected batch. JSON-RPC 2.0 and batch requests now return HTTP 200 with error objects (or HTTP 204 for notifications), while 1.x single requests retain HTTP 403 with the error body. Also splits connection-level metadata out of `JSONRPCRequest` into a new `JSONRPCClient` struct and fixes error handling in `bitcoin-cli -generate`.",
+ "uncertainties": []
+}

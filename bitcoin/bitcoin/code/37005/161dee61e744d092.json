@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2026-12-05T01:21:51+00:00",
+ "card": "Captures Windows socket error codes immediately after failed Send or Recv operations before releasing m_sock_mutex across both HTTP server and P2P networking paths. On Windows MinGW builds with DEBUG_LOCKORDER, lock-release tracking code clears the thread last-error state to 0, converting transient errors like WSAEWOULDBLOCK into permanent connection drops. This resolves broken unit tests reported in issue #36973 following locking changes merged in #35614.",
+ "changed_since_previous": "Expanded the fix from just the HTTP server to also include P2P networking calls in CConnman (SocketSendData and SocketHandlerConnected in net.cpp), and added comprehensive P2P socket error retry tests in net_tests.cpp.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Fixes #36973: 'Unit tests on Windows with DEBUG_LOCKORDER have been broken for a while', where httpserver_tests failed due to dropped connections on recoverable mock socket errors.",
+  "PR description notes that #35614 introduced mutex locks around HTTP socket access, triggering the error-clearing regression on Windows debug builds."
+ ],
+ "head_sha": "c8030b3183fa56723f92131abbef9cc904185050",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37005,
+ "patch_id": "161dee61e744d092",
+ "problem": "On Windows MinGW builds compiled with DEBUG_LOCKORDER, releasing m_sock_mutex invokes lock-order tracking code calling std::this_thread::get_id(), which resets the Windows last-error code to 0. When non-blocking I/O encounters a recoverable error like WSAEWOULDBLOCK, the node or HTTP server fails to detect the error code, treats the condition as a permanent failure, and terminates the connection.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "p2p",
+   "rpc_api",
+   "tests"
+  ],
+  "why": "Incorrectly assigned error codes could cause transient I/O errors to disconnect P2P peers or RPC HTTP clients, or fail to disconnect on real errors."
+ },
+ "run": "run:20261205-0121-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 133,
+  "deletions": 12,
+  "files": 4,
+  "test_lines": 125
+ },
+ "summary": "Captures socket error codes immediately after failed Recv and Send calls while still inside the socket mutex critical section in both the HTTP server and P2P networking code. This prevents lock-release bookkeeping from clearing the Windows socket error state before it can be inspected. It also adds unit tests covering recoverable socket errors on both HTTP and P2P paths.",
+ "uncertainties": []
+}

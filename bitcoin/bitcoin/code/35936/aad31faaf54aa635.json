@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-05T01:21:33+00:00",
+ "card": "Ensures peers sending oversized block locators in getblocks and getheaders messages are disconnected even when the message payload is truncated. Previously, locator sizes were checked against MAX_LOCATOR_SZ only after deserialization finished, allowing truncated messages with oversized counts to fail generic deserialization and evade disconnection. The change introduces a dedicated exception in LimitedVectorFormatter and disconnects the peer immediately when the advertised count exceeds the limit.",
+ "changed_since_previous": "Replaced the CBlockLocator::LimitedRead member function from earlier iterations with a local ReadBlockLocator helper in net_processing.cpp. In serialize.h, LimitedVectorFormatter now calls ReadCompactSize without range checks first, ensuring advertised counts above MAX_SIZE still report LimitedVectorExceededError with the full 64-bit count intact.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'A truncated locator advertising an oversized count makes generic vector deserialization fail before the disconnect check, leaving the peer connected.'",
+  "Commit d4ad84cb38 adds a test characterizing the bug where truncated oversized locators fail generic deserialization without triggering peer disconnection."
+ ],
+ "head_sha": "23293a4d8a00a960c96f5b709f62d75ea58e7ca9",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 35936,
+ "patch_id": "aad31faaf54aa635",
+ "problem": "Peers sending oversized block locators in getblocks and getheaders are intended to be disconnected, but the limit was checked only after deserializing the full vector. A truncated message advertising an oversized count failed generic stream deserialization before reaching the size check, leaving the misbehaving peer connected.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "high",
+  "touches": [
+   "p2p"
+  ],
+  "why": "A bug in P2P locator deserialization could falsely disconnect peers during getblocks or getheaders processing, disrupting block and header synchronization."
+ },
+ "run": "run:20261205-0121-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 79,
+  "deletions": 20,
+  "files": 4,
+  "test_lines": 48
+ },
+ "summary": "Enforces MAX_LOCATOR_SZ during locator deserialization for getblocks and getheaders messages before allocating vector elements. Introduces LimitedVectorExceededError so LimitedVectorFormatter can distinguish size-limit violations from generic stream errors, and uses a shared ReadBlockLocator helper in net_processing to disconnect peers sending oversized locator counts even on truncated payloads.",
+ "uncertainties": []
+}

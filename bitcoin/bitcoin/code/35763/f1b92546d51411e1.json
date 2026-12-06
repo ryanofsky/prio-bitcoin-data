@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2026-12-06T01:11:34+00:00",
+ "card": "This pull request writes banlist.json via a temporary file (banlist.json.tmp) and uses RenameOver to replace the destination atomically. Previously, CBanDB::Write truncated and overwrote banlist.json directly in place, risking an empty or corrupt file if the node crashed or ran out of disk space during serialization, which caused all peer bans to be discarded on the next restart. The change keeps the previous banlist intact on write failure and adds unit tests covering atomic writes and rename failures.",
+ "changed_since_previous": "The implementation changed from modifying common::WriteSettings to handle temporary files for all callers to handling banlist.json.tmp and RenameOver directly inside CBanDB::Write.",
+ "confidence": "medium",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Commit 056f49eeae: 'If the node crashed during the write, or the write failed because the disk was full, banlist.json could be left empty or partly written. On the next startup the ban list would fail to load and all bans would be dropped.'"
+ ],
+ "head_sha": "056f49eeaef0587c35d7185c23490142a75b443d",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 35763,
+ "patch_id": "f1b92546d51411e1",
+ "problem": "CBanDB::Write writes banlist.json directly in place by truncating and writing to the target path. An untimely crash or disk-full condition leaves banlist.json truncated or empty, causing the node to fail to load the banlist and drop all persistent peer bans on restart.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "p2p",
+   "tests"
+  ],
+  "why": "A failure in the rename or path handling could prevent banlist updates from saving, leaving obsolete ban data across restarts."
+ },
+ "run": "run:20261206-0111-assess",
+ "scope_notes": "The PR title and description describe refactoring common::WriteSettings into common::WriteJson to handle atomic writes centrally, but the actual commit and diff implement the temporary file and rename logic specifically inside CBanDB::Write.",
+ "size": {
+  "additions": 48,
+  "deletions": 2,
+  "files": 2,
+  "test_lines": 44
+ },
+ "summary": "Makes banlist serialization atomic by writing to a temporary file before renaming it over banlist.json. If the write fails or the node crashes mid-write, the existing banlist is preserved instead of leaving a corrupted or empty file. A unit test is added to verify atomic write behavior and rename error handling.",
+ "uncertainties": [
+  "The PR description and title describe renaming and modifying common::WriteSettings to common::WriteJson, which contradicts the patch containing only direct changes to CBanDB::Write in src/addrdb.cpp."
+ ]
+}

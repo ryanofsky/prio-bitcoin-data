@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2026-12-06T01:11:39+00:00",
+ "card": "Adds a safeguard in PeerManager to prevent public announcements of transactions that were previously broadcast using private broadcast. Pathways such as submitpackage, wallet periodic rebroadcast, and mempool unbroadcast retries can otherwise announce these transactions to public peers, leaking the node as their origin. PeerManager::InitiateTxBroadcastToAll checks an announcement reason parameter, dropping public announcements and clearing unbroadcast retries for transactions tracked in private broadcast storage while leaving normal peer relay intact. Depends on #36477 to keep finished private broadcast records in memory so they can be matched.",
+ "changed_since_previous": "The mechanism is unchanged; test coverage in p2p_private_broadcast_then_public.py was split into distinct commits covering submitpackage and wallet periodic resend paths.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [
+   "#36477"
+  ],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: \"During the initial phase of private broadcast implementation there were unforeseen instances when a private transaction could get broadcast non-privately (see #35032 #35319 #35410 #36309 #36312 #36277 #36330).\"",
+  "Commit be39c38296: \"All of these end up in PeerManager::InitiateTxBroadcastToAll(), which is also used to relay transactions received from peers... If the reason is not RELAY and the transaction is known to the private broadcast storage, then do not announce it, remove it from the mempool's unbroadcast set, so that it is not retried, and log that.\""
+ ],
+ "head_sha": "be39c38296e620617d73ad4c3a99783cf4a480bb",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36607,
+ "patch_id": "dd7a3b9c754d4722",
+ "problem": "Transactions broadcast via private broadcast can later be announced publicly to all connected peers through other local pathways, including submitpackage, periodic wallet rebroadcasts once accepted back from the network, GUI PSBT broadcasts, or ReattemptInitialBroadcast. Publicly announcing them reveals the local node as their originator and defeats private broadcast protections.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "A mistake in tx announcement logic could suppress legitimate transaction relay or fail to announce local transactions to peers."
+ },
+ "run": "run:20261206-0111-assess",
+ "scope_notes": "The branch includes commits from prerequisite PR #36477 to keep finished private broadcast records in memory so they can be matched against subsequent announcement attempts.",
+ "size": {
+  "additions": 514,
+  "deletions": 78,
+  "files": 13,
+  "test_lines": 395
+ },
+ "summary": "Adds a safeguard in PeerManager to suppress public announcements of transactions that were previously broadcast via private broadcast. A TxAnnounceReason parameter distinguishes network relays from requested broadcasts such as RPC submission, wallet rebroadcast, GUI broadcasting, or unbroadcast retries. When a requested broadcast matches a transaction in private broadcast storage, PeerManager drops the announcement to peers and removes the transaction from the mempool unbroadcast set.",
+ "uncertainties": []
+}

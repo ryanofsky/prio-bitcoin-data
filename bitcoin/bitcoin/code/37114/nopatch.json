@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-06T01:11:51+00:00",
+ "card": "Closes a heap-use-after-free race condition in connection tracepoints by extending `m_nodes_mutex` coverage across tracepoint invocation in `OpenNetworkConnection` and `CreateNodeFromAcceptedSocket`. Previously, concurrent execution of `DisconnectNodes` could destroy a newly added node before the tracepoint finished accessing its fields. This fixes an AddressSanitizer crash reported in issue #37105.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Fixes linked issue #37105: 'AddressSanitizer: heap-use-after-free with `TRACEPOINT`'"
+ ],
+ "head_sha": "6067d024b339df47d6642c319f21e509d03b3ac3",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37114,
+ "patch_id": "nopatch",
+ "problem": "Nodes built with tracing enabled can crash from a heap-use-after-free race condition. When `OpenNetworkConnection` or `CreateNodeFromAcceptedSocket` dropped `m_nodes_mutex` before firing the tracepoint, a concurrent call to `DisconnectNodes` on `ThreadSocketHandler` could unreference and destroy the `CNode` instance while the tracepoint was reading its fields.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "Altering mutex scopes in P2P connection management could introduce lock inversions or deadlocks that freeze network processing."
+ },
+ "run": "run:20261206-0111-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 22,
+  "deletions": 14,
+  "files": 2,
+  "test_lines": null
+ },
+ "summary": "Keep `m_nodes_mutex` held when firing inbound and outbound connection tracepoints in `CreateNodeFromAcceptedSocket` and `OpenNetworkConnection`. The change introduces `GetNodeCountLocked` to query connection counts under the existing lock and prevents concurrent socket disconnection from freeing the node object before the tracepoint reads it.",
+ "uncertainties": []
+}

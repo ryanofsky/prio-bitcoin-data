@@ -1,0 +1,43 @@
+{
+ "run": "run:20261206-0111-assess",
+ "pr": "bitcoin/bitcoin#36977",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-06T01:11:45+00:00",
+ "usage": {
+  "input_tokens": 7662,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1632
+ },
+ "cost_usd": 0.0118665,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Add `TxGraph::GetMainOrder()` to retrieve all transactions in the main graph in topological linearization order in O(N) by walking `m_main_chunkindex`. Update `CTxMemPool::GetSortedScoreWithTopology()` to use `GetMainOrder()` instead of executing an O(N log N) pairwise `std::sort`. The comparator-based sort is retained inside `CTxMemPool::check()` to verify both ordering methods produce identical results.\",\n  \"problem\": \"Generating the global mempool ordering requires sorting all transactions with `std::sort` and `TxGraph::CompareMainOrder` while holding `CTxMemPool::cs`. Third-party services such as Electrum indexers poll non-verbose `getrawmempool` every few seconds, causing prolonged lock hold times during high mempool volume that stall concurrent transaction validation and RPC calls.\",\n  \"evidence\": [\n    \"Author benchmarks on a Ryzen 5 3600 with 60k transactions show `getrawmempool false` lock hold time falling from 98 ms to 23 ms, and total HTTP request time falling from 114 ms to 39 ms (description).\",\n    \"Under a 60k-transaction load with concurrent `getrawmempool` calls, longest stalls for `sendrawtransaction` and `getblockcount` decreased from 100-130 ms to 13-32 ms (description).\",\n    \"Author references standard polling intervals of 2 to 10 seconds in electrs, ElectrumX, Fulcrum, and mempool.space backends (description).\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"\",\n  \"changed_since_previous\": \"The core implementation and approach are unchanged; patch ID updated from rebase or minor test adjustments.\",\n  \"card\": \"This pull request replaces the O(N log N) pairwise `std::sort` in `CTxMemPool::GetSortedScoreWithTopology()` with an O(N) traversal of `TxGraph`'s chunk index. Currently, extracting global mempool order sorts all entries while holding `CTxMemPool::cs`, stalling transaction submission and block queries when indexers frequently poll `getrawmempool`. In author benchmarks with 60k transactions, the lock hold time dropped from 98 ms to 23 ms, reducing concurrent lock stalls on `sendrawtransaction` from ~100-130 ms to 13-32 ms. The previous sort logic is preserved as an invariant check in `CTxMemPool::check()`.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\"mempool_policy\", \"rpc_api\"],\n    \"why\": \"An indexing or traversal error could return mempool transactions out of topological or fee order, corrupting mempool persistence dumps, P2P mempool messages, and RPC outputs.\"\n  }\n}",
+ "result": {
+  "summary": "Add `TxGraph::GetMainOrder()` to retrieve all transactions in the main graph in topological linearization order in O(N) by walking `m_main_chunkindex`. Update `CTxMemPool::GetSortedScoreWithTopology()` to use `GetMainOrder()` instead of executing an O(N log N) pairwise `std::sort`. The comparator-based sort is retained inside `CTxMemPool::check()` to verify both ordering methods produce identical results.",
+  "problem": "Generating the global mempool ordering requires sorting all transactions with `std::sort` and `TxGraph::CompareMainOrder` while holding `CTxMemPool::cs`. Third-party services such as Electrum indexers poll non-verbose `getrawmempool` every few seconds, causing prolonged lock hold times during high mempool volume that stall concurrent transaction validation and RPC calls.",
+  "evidence": [
+   "Author benchmarks on a Ryzen 5 3600 with 60k transactions show `getrawmempool false` lock hold time falling from 98 ms to 23 ms, and total HTTP request time falling from 114 ms to 39 ms (description).",
+   "Under a 60k-transaction load with concurrent `getrawmempool` calls, longest stalls for `sendrawtransaction` and `getblockcount` decreased from 100-130 ms to 13-32 ms (description).",
+   "Author references standard polling intervals of 2 to 10 seconds in electrs, ElectrumX, Fulcrum, and mempool.space backends (description)."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "",
+  "changed_since_previous": "The core implementation and approach are unchanged; patch ID updated from rebase or minor test adjustments.",
+  "card": "This pull request replaces the O(N log N) pairwise `std::sort` in `CTxMemPool::GetSortedScoreWithTopology()` with an O(N) traversal of `TxGraph`'s chunk index. Currently, extracting global mempool order sorts all entries while holding `CTxMemPool::cs`, stalling transaction submission and block queries when indexers frequently poll `getrawmempool`. In author benchmarks with 60k transactions, the lock hold time dropped from 98 ms to 23 ms, reducing concurrent lock stalls on `sendrawtransaction` from ~100-130 ms to 13-32 ms. The previous sort logic is preserved as an invariant check in `CTxMemPool::check()`.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "mempool_policy",
+    "rpc_api"
+   ],
+   "why": "An indexing or traversal error could return mempool transactions out of topological or fee order, corrupting mempool persistence dumps, P2P mempool messages, and RPC outputs."
+  }
+ }
+}

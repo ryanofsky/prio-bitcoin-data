@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-06T01:11:41+00:00",
+ "card": "Rewrites the torcontrol fuzz target to route traffic through a mocked DynSock connection to a simulated Tor daemon rather than calling internal callbacks directly. The simulated Tor answers commands with valid wire replies for PROTOCOLINFO, SAFECOOKIE challenges, GETINFO, and ADD_ONION, while verifying invariants such as offered auth methods, fresh client nonces, uncorrupted passwords, and onion address consistency. It also fixes a bug in DynSock::Wait where the socket deleted itself on wait completion. The author reports line coverage of src/torcontrol.cpp rises from 52% to 81% and that the new target detects the Tor password escaping bug from #36637 within hundreds of runs.",
+ "changed_since_previous": "No substantial conceptual changes; commits were rebased and organized into smaller modular commits asserting specific invariants.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author reports line coverage of `src/torcontrol.cpp` increases from 52% on master to 81% after a 10-minute run.",
+  "Commit 97d3b12a34 notes the updated fuzzer catches the Tor password escaping bug fixed in merged PR #36637 within a few hundred iterations."
+ ],
+ "head_sha": "97d3b12a347ae3cfc7f4dcc600dff69986b21b40",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36822,
+ "patch_id": "0a63fe4045295ab5",
+ "problem": "The original `torcontrol` fuzz target bypassed wire socket processing (`ProcessBuffer()`, `ReceiveAndProcess()`) by feeding synthetic replies directly into callbacks with line lengths capped at 16 bytes, making full handshakes and real error paths unreachable. Additionally, `DynSock::Wait()` incorrectly took temporary ownership of `this` in a `std::shared_ptr`, destroying the socket when exiting the method.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "tests"
+  ],
+  "why": "Touches only fuzz testing logic and test socket utilities; cannot impact production consensus, wallet, or P2P node behavior."
+ },
+ "run": "run:20261206-0111-assess",
+ "scope_notes": "Changes are strictly within the fuzz harness and test utilities (`src/test/fuzz/torcontrol.cpp` and `src/test/util/net.cpp`). The fuzz corpus for `torcontrol` in `qa-assets` will need regeneration because the input format changed.",
+ "size": {
+  "additions": 467,
+  "deletions": 30,
+  "files": 2,
+  "test_lines": 497
+ },
+ "summary": "Rewrites the `torcontrol` fuzz target to drive a real `TorControlConnection` over a mocked `DynSock` socket to a simulated Tor daemon instead of invoking callbacks directly. The harness responds to sent commands with protocol-appropriate wire-format replies (PROTOCOLINFO, SAFECOOKIE challenge/response, GETINFO, ADD_ONION) and asserts protocol invariants such as auth method negotiation, nonce freshness, password encoding, and advertised onion addresses. It also fixes a use-after-free bug in the `DynSock::Wait()` test utility.",
+ "uncertainties": []
+}

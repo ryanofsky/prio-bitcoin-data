@@ -1,0 +1,37 @@
+{
+ "assessed_at": "2026-12-06T01:11:45+00:00",
+ "card": "Restricts an optimization in ProcessNewBlock that skips reading a block from disk during chain activation to only apply when the current thread actually wrote the block. It addresses a theoretical race condition where another thread has written a block but not yet connected it, and a concurrent ProcessNewBlock call receives a witness-malleated version of the block with the same hash. The author describes the race condition as potential and far-fetched.",
+ "changed_since_previous": "Now includes the full diff; the change itself is unchanged.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: \"That optimization is only correct if the block we are passing is the very same one that would have been read from disk. This is always the case, except in some potential far-fetched race in which another thread wrote a block but has not connected it yet, and the same block with a malleated witness is passed on to ProcessNewBlock().\""
+ ],
+ "head_sha": "54cb86831183a19e407df9827cc742ab446fcf57",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37104,
+ "patch_id": "71d99e5a4639f619",
+ "problem": "When processing a block, an optimization avoids a disk read by passing the in-memory block directly to `ActivateBestChain`. Because block hashes do not commit to witness data, a race condition is theoretically possible where one thread writes a block to disk before connecting it, and a concurrent call to `ProcessNewBlock` provides a witness-malleated version of the same block; passing the malleated in-memory block would connect data that differs from what was stored on disk.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "validation"
+  ],
+  "why": "Touches block acceptance and chain connection logic; an error could cause unnecessary disk reads or fail to connect valid blocks."
+ },
+ "run": "run:20261206-0111-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 8,
+  "deletions": 2,
+  "files": 1,
+  "test_lines": 0
+ },
+ "summary": "Restricts an optimization that skips reading a block from disk during chain activation to only trigger if the block was newly written to disk by the current invocation. If another thread already stored block data under the same hash, `ProcessNewBlock` passes a null block pointer to `ActivateBestChain`, forcing it to read the persisted block from disk.",
+ "uncertainties": []
+}

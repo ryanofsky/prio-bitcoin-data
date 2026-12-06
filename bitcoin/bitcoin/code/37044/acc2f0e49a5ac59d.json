@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-06T01:11:43+00:00",
+ "card": "Fixes restart failures, rewind aborts, and filter data corruption in BlockFilterIndex and CoinStatsIndex after chain reorganizations and crashes. Previous logic looked up parent and tip headers only by height or misdecoded hash entries, and delayed writing filter file positions so that subsequent writes could overwrite filter data on stale branches. The PR switches lookups to index_util::LookUpOne(), atomically commits the next filter write position alongside height entries, and verifies tip filter checksums on startup. Fixes issue #34261.",
+ "changed_since_previous": "Added atomic persistence of the next block filter write position with height entries to prevent overwriting filters from stale branches after a crash, and added startup filter checksum validation for the committed tip.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Fixes #34261 ('Block filter index corruption post reorg and unclean shutdown')",
+  "The PR description explains that 'After an unclean shutdown, the index can resume writing at the old position and overwrite a filter still referenced by a stale branch. getblockfilter reports index corruption for that block, and peers that request its compact filter get no response.'"
+ ],
+ "head_sha": "fb1c51158ce5ebd2e38bc2446d9f976a7e04848d",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37044,
+ "patch_id": "acc2f0e49a5ac59d",
+ "problem": "After a chain reorganization and an unclean shutdown, an index can have its committed tip or parent height entries overwritten by the other branch while the records are only preserved under block hash keys. `BlockFilterIndex` and `CoinStatsIndex` would fail to start or abort during rewind because they only checked height entries or misdecoded hash entries. Additionally, lazy disk position flushing could cause new block filter writes after a crash to overwrite filters still referenced by stale branches, and missing filter flat files were not caught at startup.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "other"
+  ],
+  "why": "A flaw in index database handling or filter disk position tracking could break index initialization or corrupt block filter and UTXO coinstats data served to RPC callers and P2P peers."
+ },
+ "run": "run:20261206-0111-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 97,
+  "deletions": 66,
+  "files": 7,
+  "test_lines": 60
+ },
+ "summary": "Fixes restart, rewind, and data corruption bugs in BlockFilterIndex and CoinStatsIndex following chain reorganizations. It switches index lookups during startup and block reversal to `index_util::LookUpOne()`, batches block filter disk write positions atomically with height entries, and validates the tip filter on startup.",
+ "uncertainties": []
+}

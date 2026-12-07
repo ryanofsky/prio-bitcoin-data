@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-07T01:12:53+00:00",
+ "card": "Moves LevelDB resource deallocation from ~CDBWrapper into a LevelDBContext destructor managed by unique_ptr. When CDBWrapper construction fails (e.g., if database open fails), ~CDBWrapper never ran and leaked allocated filter policies, loggers, and caches. This resolves issue #22592 and eliminates 19 leaked allocations reported by leak checking tools on database initialization failure paths.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Closes #22592 ('LeakSanitizer detects memory leak if CDBWrapper ctor fails')",
+  "PR description reports testing with `leaks --atExit` shows 19 leaks (4,912 bytes) on master reduced to 0 with this change"
+ ],
+ "head_sha": "85b90951cba734c401d8183c7013ede900edfe4f",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37125,
+ "patch_id": "212755999c0ff648",
+ "problem": "When the CDBWrapper constructor throws an exception on initialization failure, ~CDBWrapper() does not run. Allocated LevelDB helper objects leak on this error path, triggering LeakSanitizer and macOS leaks checker failures.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "validation"
+  ],
+  "why": "A mistake in the destructor logic or deletion order could crash the node during database shutdown or initialization failure."
+ },
+ "run": "run:20261207-0112-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 33,
+  "deletions": 16,
+  "files": 2,
+  "test_lines": 14
+ },
+ "summary": "Moves destruction of LevelDB objects (database handle, block cache, filter policy, info log, and environment) into a dedicated LevelDBContext destructor held by std::unique_ptr. This ensures all allocated resources are freed via RAII if the CDBWrapper constructor throws during initialization, such as on a failed leveldb::DB::Open().",
+ "uncertainties": []
+}

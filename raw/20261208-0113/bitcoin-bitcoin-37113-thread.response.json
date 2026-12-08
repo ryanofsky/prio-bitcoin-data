@@ -1,0 +1,468 @@
+{
+ "run": "run:20261208-0113",
+ "pr": "bitcoin/bitcoin#37113",
+ "stage": "thread",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "reads": 1,
+ "created": "2026-12-08T01:17:15+00:00",
+ "stop_reason": "end_turn",
+ "usage": {
+  "input_tokens": 13211,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 17783
+ },
+ "cost_usd": 0.0765945,
+ "error": null,
+ "raw_text": "{\n  \"participants\": [\n    {\n      \"login\": \"Yudis-bit\",\n      \"stance\": \"objection\",\n      \"note\": \"reviewed, benchmarked on x86, found wallet, PSBT, RPC, and CI issues\"\n    },\n    {\n      \"login\": \"pjgg\",\n      \"stance\": \"neutral\",\n      \"note\": \"benchmarked on AMD Ryzen and Google Cloud VMs, shared optimization branch\"\n    },\n    {\n      \"login\": \"heathdutton\",\n      \"stance\": \"objection\",\n      \"note\": \"found wallet backup rescan flaws, mid-rescan shutdown bypass, and scriptSig replay crash\"\n    },\n    {\n      \"login\": \"rgtzdev\",\n      \"stance\": \"objection\",\n      \"note\": \"tested on M2 Max, noted walletlock and concurrent wallet behavior, and requested logging\"\n    }\n  ],\n  \"claims\": [\n    {\n      \"id\": \"rc:4811942114\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Restoring an older backup re-issues already-spent locks without rescanning because import only scans back 2 hours\",\n      \"quote\": \"hands out already-spent lock `#21` on a second call without rescanning\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"author fixed createpqsbaddress to rescan when finding unrecorded paid locks\",\n      \"author_replies\": [\n        \"rc:4827840769\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4827840769\",\n      \"status_by_quote\": \"should be fixed since 5b79daf53ed. `createpqsbaddress` now rescans when it finds a paid lock that the wallet did not hand out.\"\n    },\n    {\n      \"id\": \"rc:4811942118\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"CheckSpend does not verify that sibling inputs are unspent and checks standardness before witness weight is added, burning one-time keys on invalid transactions\",\n      \"quote\": \"both an already-spent sibling wallet input and a transaction with unsigned weight 398,252 (402,166 signed) passed `CheckSpend` and burned the one-time key in `PQSB_SIG` before `sendrawtransaction` rej\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"author fixed CheckSpend to check inputs and standardness\",\n      \"author_replies\": [\n        \"rc:4827860069\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4827860069\",\n      \"status_by_quote\": \"should be fixed since 5b79daf53ed.\"\n    },\n    {\n      \"id\": \"rc:4811942118\",\n      \"part\": 2,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"CheckSpend evaluates standardness against unsigned weight rather than signed weight, burning the one-time key when max standard weight is exceeded\",\n      \"quote\": \"`IsStandardTx` at line 291 runs on the unsigned transaction before the PQSB witness is attached\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"checks now run again with the PQSB witness before recording the signature\",\n      \"author_replies\": [\n        \"rc:4827860069\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4827860069\",\n      \"status_by_quote\": \"The checks now run again with the PQSB witness before the signature is recorded.\"\n    },\n    {\n      \"id\": \"rc:4811942125\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Spending alongside legacy or p2sh-segwit inputs alters the broadcast txid so the wallet cannot look up the confirmed transaction\",\n      \"quote\": \"wallet.GetWalletTx(tx->GetHash()) then returns null even after the spend confirms, so `getpqsbinfo()[\"    \n      ,\"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"recorded signature lookup now matches transactions with scriptSigs omitted\",\n      \"author_replies\": [\n        \"rc:4828133780\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828133780\",\n      \"status_by_quote\": \"A recorded signature is now matched to the wallet's transaction with the scriptSigs left out.\"\n    },\n    {\n      \"id\": \"rc:4811942127\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Explicit locktime on PSBT is overwritten by PQSB nonce generation and not preserved\",\n      \"quote\": \"Testing `createpsbt` and `walletcreatefundedpsbt` with `locktime=900000` (both PSBTv0 and PSBTv2) fails to preserve the timelock in `walletprocesspsbt`.\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"PSBTs with an unreached locktime are refused\",\n      \"author_replies\": [\n        \"rc:4827900139\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4827900139\",\n      \"status_by_quote\": \"Fixed, a PSBT with a locktime that is not reached yet is refused.\"\n    },\n    {\n      \"id\": \"rc:4811942133\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"safety\",\n      \"text\": \"CAmount remainder can overflow signed int64_t before CheckSpend rejects it\",\n      \"quote\": \"Passing 4,393 outputs of 21,000,000 BTC wrapped `remainder` positive past line 1816 until `CheckSpend` rejected it later.\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"remainder is checked inside the loop before signing\",\n      \"author_replies\": [\n        \"rc:4828015282\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828015282\",\n      \"status_by_quote\": \"`spendpqsb` checks the remainder inside the loop\"\n    },\n    {\n      \"id\": \"rc:4811942133\",\n      \"part\": 2,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Reject duplicate lock scripts in pre-check loop when allow_key_reuse is false\",\n      \"quote\": \"When `allow_key_reuse` is false, the pre-check loop (`1785-1831`) can also reject duplicate lock scripts so `spendpqsb` does not broadcast the first transaction before failing on the second.\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"duplicate outputs of one lock are rejected before signing\",\n      \"author_replies\": [\n        \"rc:4828015282\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828015282\",\n      \"status_by_quote\": \"refuses two outputs of one lock before anything is signed, unless `allow_key_reuse` is set.\"\n    },\n    {\n      \"id\": \"rc:4811942139\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"SignPQSB ignores SIGHASH type and finalize flag, burning one-time keys on mismatch failure\",\n      \"quote\": \"walletprocesspsbt(psbt, true, \"    \n      ,\"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"sighash types other than ALL or DEFAULT are refused before recording\",\n      \"author_replies\": [\n        \"rc:4828085194\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828085194\",\n      \"status_by_quote\": \"A type other than ALL or DEFAULT is refused for the lock before anything is recorded.\"\n    },\n    {\n      \"id\": \"rc:4811942139\",\n      \"part\": 2,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"SignPQSB burns the one-time key before FillPSBT fails on sibling sighash mismatches\",\n      \"quote\": \"`SignPQSB` writes `PQSB_SIG` and burns the one-time key before line 2000 fails with `-22` (`SIGHASH_MISMATCH`).\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"author pushed changes that prevent reaching the mismatch failure\",\n      \"author_replies\": [\n        \"rc:4828085194\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828085194\",\n      \"status_by_quote\": \"with the latest changes it doesn't get that far anymore either way.\"\n    },\n    {\n      \"id\": \"rc:4811942145\",\n      \"part\": 1,\n      \"type\": \"suggestion\",\n      \"kind\": \"correctness\",\n      \"text\": \"Add syncwithvalidationinterfacequeue to avoid race condition in functional test\",\n      \"quote\": \"node.syncwithvalidationinterfacequeue()\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"sync added in functional test\",\n      \"author_replies\": [\n        \"rc:4828092599\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828092599\",\n      \"status_by_quote\": \"Fixed since 5b79daf53ed.\"\n    },\n    {\n      \"id\": \"rc:4815119207\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Restoring a backup from before a level's first lock re-issues paid locks without rescanning, allowing spent locks to be signed again without allow_key_reuse\",\n      \"quote\": \"a restored backup re-issues paid locks. Backup from before the level's first lock has no counter and no lock descriptors, so `createpqsbaddress` gave me lock 0, then 1 (no rescan, no error).\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"secrets derive from random root and first lock adds all levels\",\n      \"author_replies\": [\n        \"rc:4828237321\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828237321\",\n      \"status_by_quote\": \"The secrets now come from a random root that the first lock creates, so a backup from before that derives other locks.\"\n    },\n    {\n      \"id\": \"rc:4815119207\",\n      \"part\": 2,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Restoring a backup taken after an HD key change issues the new key's first lock without rescanning because the counter is per level rather than keyed by HD key\",\n      \"quote\": \"Doesn't cover a backup taken right after the HD key chagned (`addhdkey` and `createwalletdescriptor`, or `encryptwallet`). The counter is per level, so the new key's first lock goes out with no rescan\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"counter is now per HD key and level, triggering rescan when missing\",\n      \"author_replies\": [\n        \"rc:4828237321\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828237321\",\n      \"status_by_quote\": \"The counter is per HD key and level, as you suggest.\"\n    },\n    {\n      \"id\": \"rc:4815119268\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Stopping mid-rescan is treated as a complete scan, causing createpqsbaddress to issue used locks and allow spending them without allow_key_reuse\",\n      \"quote\": \"a stop mid-rescan passes as a full scan. `ScanFromTime` only reports a block it failed to read, and `IsAborting()` is only set by `abortrescan`, so after a `stop` or a SIGTERM the call still hands bac\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"abort check added during rescan\",\n      \"author_replies\": [\n        \"rc:4828234098\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828234098\",\n      \"status_by_quote\": \"The latest push has the same check.\"\n    },\n    {\n      \"id\": \"rc:4815119316\",\n      \"part\": 1,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Retrying an abandoned spend of a lock alongside scriptSig siblings trips an assertion in CWalletTx::Update and aborts the node because the lookup uses the pre-scriptSig txid\",\n      \"quote\": \"the abandoned-spend guard misses scriptSig siblings, and the retry aborts the node.\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"helper matches transactions with scriptSigs omitted\",\n      \"author_replies\": [\n        \"rc:4828245950\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828245950\",\n      \"status_by_quote\": \"All three lookups now use one helper that compares the transactions with the scriptSigs left out.\"\n    },\n    {\n      \"id\": \"rc:4815119316\",\n      \"part\": 2,\n      \"type\": \"suggestion\",\n      \"kind\": \"approach\",\n      \"text\": \"Use a single helper for CheckSigned, GetPQSBSignatures, and the abandoned-spend check to match transactions without scriptSig or witness data\",\n      \"quote\": \"One helper for all three cleared the stale `getpqsbinfo` entry here too, so I'd prob go with that.\",\n      \"clears_with\": \"answer\",\n      \"status\": \"fixed\",\n      \"status_note\": \"author implemented a single helper for all three lookups\",\n      \"author_replies\": [\n        \"rc:4828245950\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"rc:4828245950\",\n      \"status_by_quote\": \"All three lookups now use one helper that compares the transactions with the scriptSigs left out.\"\n    },\n    {\n      \"id\": \"c:7479176041\",\n      \"part\": 1,\n      \"type\": \"suggestion\",\n      \"kind\": \"approach\",\n      \"text\": \"Consider search optimizations and prefiltering to speed up nonce searching\",\n      \"quote\": \"Take all, part, or nothing, your call.\",\n      \"clears_with\": \"answer\",\n      \"status\": \"answered\",\n      \"status_note\": \"author is waiting for the updated paper before considering further search optimizations\",\n      \"author_replies\": [\n        \"c:7489602144\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": false,\n      \"status_by_id\": \"c:7489602144\",\n      \"status_by_quote\": \"When that has dropped and I have included it here I will double check if your optimization is still relevant as an upgrade on top.\"\n    },\n    {\n      \"id\": \"r:6215196717\",\n      \"part\": 1,\n      \"type\": \"suggestion\",\n      \"kind\": \"maintenance\",\n      \"text\": \"Log when a nonce candidate fails VerifyScript in Signer::Try so silent drops in release builds can be distinguished from bad luck\",\n      \"quote\": \"A log line there would tell the two apart.\",\n      \"clears_with\": \"answer\",\n      \"status\": \"fixed\",\n      \"status_note\": \"author added logging for failed VerifyScript\",\n      \"author_replies\": [\n        \"c:7489297413\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"c:7489297413\",\n      \"status_by_quote\": \"A signature that fails `VerifyScript` is logged now.\"\n    },\n    {\n      \"id\": \"r:6215196717\",\n      \"part\": 2,\n      \"type\": \"objection\",\n      \"kind\": \"safety\",\n      \"text\": \"Two copies of a wallet loaded concurrently on the same node can each sign a different transaction for the same lock if neither was broadcast\",\n      \"quote\": \"Two copies of one wallet loaded on the same node (`restorewallet` of a backup) each sign a different tx for one lock if the first was not broadcast.\",\n      \"clears_with\": \"answer\",\n      \"status\": \"answered\",\n      \"status_note\": \"author explains signature records are per wallet file and documents this as a known limit\",\n      \"author_replies\": [\n        \"c:7489297413\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": false,\n      \"status_by_id\": \"c:7489297413\",\n      \"status_by_quote\": \"Right, the record of a signature is in the wallet file, so two copies don't see each other's. I don't see an easy way around that, I keep it documented as a limit for now.\"\n    },\n    {\n      \"id\": \"r:6215196717\",\n      \"part\": 3,\n      \"type\": \"objection\",\n      \"kind\": \"correctness\",\n      \"text\": \"Locking the wallet does not stop a running nonce search, causing spend RPCs with additional inputs to fail without an explanation\",\n      \"quote\": \"`walletlock` does not stop a running search; `sendall` with a second input then returns `complete=false` without saying why.\",\n      \"clears_with\": \"change\",\n      \"status\": \"fixed\",\n      \"status_note\": \"locking wallet now stops running search with an informative error\",\n      \"author_replies\": [\n        \"c:7489297413\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"c:7489297413\",\n      \"status_by_quote\": \"Locking the wallet stops a running search, so the `sendall` case fails with \\\"Signing was interrupted, the wallet was locked\\\".\"\n    },\n    {\n      \"id\": \"r:6215196717\",\n      \"part\": 4,\n      \"type\": \"suggestion\",\n      \"kind\": \"interface\",\n      \"text\": \"Clarify createpqsbaddress error message when multiple active HD keys exist\",\n      \"quote\": \"With two active HD keys, `createpqsbaddress` fails with \\\"needs to have one with its private key\\\", which is misleading.\",\n      \"clears_with\": \"answer\",\n      \"status\": \"fixed\",\n      \"status_note\": \"error message updated to state exactly one active HD key is required\",\n      \"author_replies\": [\n        \"c:7489297413\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"c:7489297413\",\n      \"status_by_quote\": \"The HD key error says that the wallet needs exactly one active HD key.\"\n    },\n    {\n      \"id\": \"r:6215196717\",\n      \"part\": 5,\n      \"type\": \"suggestion\",\n      \"kind\": \"interface\",\n      \"text\": \"Clarify in nonce_output help that only the OP_RETURN nonce variant is covered by the paper's proof\",\n      \"quote\": \"The `nonce_output` help could say that only the OP_RETURN nonce is covered by the paper's proof.\",\n      \"clears_with\": \"answer\",\n      \"status\": \"fixed\",\n      \"status_note\": \"help text updated\",\n      \"author_replies\": [\n        \"c:7489297413\"\n      ],\n      \"other_replies\": [],\n      \"fix_pushed\": true,\n      \"status_by_id\": \"c:7489297413\",\n      \"status_by_quote\": \"The `nonce_output` help says that the proof only covers the nonce in an output.\"\n    }\n  ],\n  \"support\": [],\n  \"notes\": \"The author addressed and fixed all earlier objections from Yudis-bit and heathdutton. pjgg edited c:7441743141 to contain only performance benchmarks, removing the earlier claims from that statement. rgtzdev reviewed and tested, and the author addressed their comments.\",\n  \"waiting_on\": [\n    {\n      \"on\": \"author\",\n      \"what\": \"integrate updated paper with 20x performance improvement\",\n      \"id\": \"c:7489602144\"\n    },\n    {\n      \"on\": \"reviewer\",\n      \"what\": \"re-review and re-test following the author's fixes\",\n      \"id\": \"c:7489297413\"\n    }\n  ]\n}",
+ "result": {
+  "participants": [
+   {
+    "login": "Yudis-bit",
+    "stance": "objection",
+    "note": "reviewed, benchmarked on x86, found wallet, PSBT, RPC, and CI issues"
+   },
+   {
+    "login": "pjgg",
+    "stance": "neutral",
+    "note": "benchmarked on AMD Ryzen and Google Cloud VMs, shared optimization branch"
+   },
+   {
+    "login": "heathdutton",
+    "stance": "objection",
+    "note": "found wallet backup rescan flaws, mid-rescan shutdown bypass, and scriptSig replay crash"
+   },
+   {
+    "login": "rgtzdev",
+    "stance": "objection",
+    "note": "tested on M2 Max, noted walletlock and concurrent wallet behavior, and requested logging"
+   }
+  ],
+  "claims": [
+   {
+    "id": "rc:4811942114",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Restoring an older backup re-issues already-spent locks without rescanning because import only scans back 2 hours",
+    "quote": "hands out already-spent lock `#21` on a second call without rescanning",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "author fixed createpqsbaddress to rescan when finding unrecorded paid locks",
+    "author_replies": [
+     "rc:4827840769"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4827840769",
+    "status_by_quote": "should be fixed since 5b79daf53ed. `createpqsbaddress` now rescans when it finds a paid lock that the wallet did not hand out."
+   },
+   {
+    "id": "rc:4811942118",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "CheckSpend does not verify that sibling inputs are unspent and checks standardness before witness weight is added, burning one-time keys on invalid transactions",
+    "quote": "both an already-spent sibling wallet input and a transaction with unsigned weight 398,252 (402,166 signed) passed `CheckSpend` and burned the one-time key in `PQSB_SIG` before `sendrawtransaction` rej",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "author fixed CheckSpend to check inputs and standardness",
+    "author_replies": [
+     "rc:4827860069"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4827860069",
+    "status_by_quote": "should be fixed since 5b79daf53ed."
+   },
+   {
+    "id": "rc:4811942118",
+    "part": 2,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "CheckSpend evaluates standardness against unsigned weight rather than signed weight, burning the one-time key when max standard weight is exceeded",
+    "quote": "`IsStandardTx` at line 291 runs on the unsigned transaction before the PQSB witness is attached",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "checks now run again with the PQSB witness before recording the signature",
+    "author_replies": [
+     "rc:4827860069"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4827860069",
+    "status_by_quote": "The checks now run again with the PQSB witness before the signature is recorded."
+   },
+   {
+    "id": "rc:4811942125",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Spending alongside legacy or p2sh-segwit inputs alters the broadcast txid so the wallet cannot look up the confirmed transaction",
+    "quote": "wallet.GetWalletTx(tx->GetHash()) then returns null even after the spend confirms, so `getpqsbinfo()[",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "recorded signature lookup now matches transactions with scriptSigs omitted",
+    "author_replies": [
+     "rc:4828133780"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828133780",
+    "status_by_quote": "A recorded signature is now matched to the wallet's transaction with the scriptSigs left out."
+   },
+   {
+    "id": "rc:4811942127",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Explicit locktime on PSBT is overwritten by PQSB nonce generation and not preserved",
+    "quote": "Testing `createpsbt` and `walletcreatefundedpsbt` with `locktime=900000` (both PSBTv0 and PSBTv2) fails to preserve the timelock in `walletprocesspsbt`.",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "PSBTs with an unreached locktime are refused",
+    "author_replies": [
+     "rc:4827900139"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4827900139",
+    "status_by_quote": "Fixed, a PSBT with a locktime that is not reached yet is refused."
+   },
+   {
+    "id": "rc:4811942133",
+    "part": 1,
+    "type": "objection",
+    "kind": "safety",
+    "text": "CAmount remainder can overflow signed int64_t before CheckSpend rejects it",
+    "quote": "Passing 4,393 outputs of 21,000,000 BTC wrapped `remainder` positive past line 1816 until `CheckSpend` rejected it later.",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "remainder is checked inside the loop before signing",
+    "author_replies": [
+     "rc:4828015282"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828015282",
+    "status_by_quote": "`spendpqsb` checks the remainder inside the loop"
+   },
+   {
+    "id": "rc:4811942133",
+    "part": 2,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Reject duplicate lock scripts in pre-check loop when allow_key_reuse is false",
+    "quote": "When `allow_key_reuse` is false, the pre-check loop (`1785-1831`) can also reject duplicate lock scripts so `spendpqsb` does not broadcast the first transaction before failing on the second.",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "duplicate outputs of one lock are rejected before signing",
+    "author_replies": [
+     "rc:4828015282"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828015282",
+    "status_by_quote": "refuses two outputs of one lock before anything is signed, unless `allow_key_reuse` is set."
+   },
+   {
+    "id": "rc:4811942139",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "SignPQSB ignores SIGHASH type and finalize flag, burning one-time keys on mismatch failure",
+    "quote": "walletprocesspsbt(psbt, true, ",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "sighash types other than ALL or DEFAULT are refused before recording",
+    "author_replies": [
+     "rc:4828085194"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828085194",
+    "status_by_quote": "A type other than ALL or DEFAULT is refused for the lock before anything is recorded."
+   },
+   {
+    "id": "rc:4811942139",
+    "part": 2,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "SignPQSB burns the one-time key before FillPSBT fails on sibling sighash mismatches",
+    "quote": "`SignPQSB` writes `PQSB_SIG` and burns the one-time key before line 2000 fails with `-22` (`SIGHASH_MISMATCH`).",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "author pushed changes that prevent reaching the mismatch failure",
+    "author_replies": [
+     "rc:4828085194"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828085194",
+    "status_by_quote": "with the latest changes it doesn't get that far anymore either way."
+   },
+   {
+    "id": "rc:4811942145",
+    "part": 1,
+    "type": "suggestion",
+    "kind": "correctness",
+    "text": "Add syncwithvalidationinterfacequeue to avoid race condition in functional test",
+    "quote": "node.syncwithvalidationinterfacequeue()",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "sync added in functional test",
+    "author_replies": [
+     "rc:4828092599"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828092599",
+    "status_by_quote": "Fixed since 5b79daf53ed."
+   },
+   {
+    "id": "rc:4815119207",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Restoring a backup from before a level's first lock re-issues paid locks without rescanning, allowing spent locks to be signed again without allow_key_reuse",
+    "quote": "a restored backup re-issues paid locks. Backup from before the level's first lock has no counter and no lock descriptors, so `createpqsbaddress` gave me lock 0, then 1 (no rescan, no error).",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "secrets derive from random root and first lock adds all levels",
+    "author_replies": [
+     "rc:4828237321"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828237321",
+    "status_by_quote": "The secrets now come from a random root that the first lock creates, so a backup from before that derives other locks."
+   },
+   {
+    "id": "rc:4815119207",
+    "part": 2,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Restoring a backup taken after an HD key change issues the new key's first lock without rescanning because the counter is per level rather than keyed by HD key",
+    "quote": "Doesn't cover a backup taken right after the HD key chagned (`addhdkey` and `createwalletdescriptor`, or `encryptwallet`). The counter is per level, so the new key's first lock goes out with no rescan",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "counter is now per HD key and level, triggering rescan when missing",
+    "author_replies": [
+     "rc:4828237321"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828237321",
+    "status_by_quote": "The counter is per HD key and level, as you suggest."
+   },
+   {
+    "id": "rc:4815119268",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Stopping mid-rescan is treated as a complete scan, causing createpqsbaddress to issue used locks and allow spending them without allow_key_reuse",
+    "quote": "a stop mid-rescan passes as a full scan. `ScanFromTime` only reports a block it failed to read, and `IsAborting()` is only set by `abortrescan`, so after a `stop` or a SIGTERM the call still hands bac",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "abort check added during rescan",
+    "author_replies": [
+     "rc:4828234098"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828234098",
+    "status_by_quote": "The latest push has the same check."
+   },
+   {
+    "id": "rc:4815119316",
+    "part": 1,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Retrying an abandoned spend of a lock alongside scriptSig siblings trips an assertion in CWalletTx::Update and aborts the node because the lookup uses the pre-scriptSig txid",
+    "quote": "the abandoned-spend guard misses scriptSig siblings, and the retry aborts the node.",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "helper matches transactions with scriptSigs omitted",
+    "author_replies": [
+     "rc:4828245950"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828245950",
+    "status_by_quote": "All three lookups now use one helper that compares the transactions with the scriptSigs left out."
+   },
+   {
+    "id": "rc:4815119316",
+    "part": 2,
+    "type": "suggestion",
+    "kind": "approach",
+    "text": "Use a single helper for CheckSigned, GetPQSBSignatures, and the abandoned-spend check to match transactions without scriptSig or witness data",
+    "quote": "One helper for all three cleared the stale `getpqsbinfo` entry here too, so I'd prob go with that.",
+    "clears_with": "answer",
+    "status": "fixed",
+    "status_note": "author implemented a single helper for all three lookups",
+    "author_replies": [
+     "rc:4828245950"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "rc:4828245950",
+    "status_by_quote": "All three lookups now use one helper that compares the transactions with the scriptSigs left out."
+   },
+   {
+    "id": "c:7479176041",
+    "part": 1,
+    "type": "suggestion",
+    "kind": "approach",
+    "text": "Consider search optimizations and prefiltering to speed up nonce searching",
+    "quote": "Take all, part, or nothing, your call.",
+    "clears_with": "answer",
+    "status": "answered",
+    "status_note": "author is waiting for the updated paper before considering further search optimizations",
+    "author_replies": [
+     "c:7489602144"
+    ],
+    "other_replies": [],
+    "fix_pushed": false,
+    "status_by_id": "c:7489602144",
+    "status_by_quote": "When that has dropped and I have included it here I will double check if your optimization is still relevant as an upgrade on top."
+   },
+   {
+    "id": "r:6215196717",
+    "part": 1,
+    "type": "suggestion",
+    "kind": "maintenance",
+    "text": "Log when a nonce candidate fails VerifyScript in Signer::Try so silent drops in release builds can be distinguished from bad luck",
+    "quote": "A log line there would tell the two apart.",
+    "clears_with": "answer",
+    "status": "fixed",
+    "status_note": "author added logging for failed VerifyScript",
+    "author_replies": [
+     "c:7489297413"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "c:7489297413",
+    "status_by_quote": "A signature that fails `VerifyScript` is logged now."
+   },
+   {
+    "id": "r:6215196717",
+    "part": 2,
+    "type": "objection",
+    "kind": "safety",
+    "text": "Two copies of a wallet loaded concurrently on the same node can each sign a different transaction for the same lock if neither was broadcast",
+    "quote": "Two copies of one wallet loaded on the same node (`restorewallet` of a backup) each sign a different tx for one lock if the first was not broadcast.",
+    "clears_with": "answer",
+    "status": "answered",
+    "status_note": "author explains signature records are per wallet file and documents this as a known limit",
+    "author_replies": [
+     "c:7489297413"
+    ],
+    "other_replies": [],
+    "fix_pushed": false,
+    "status_by_id": "c:7489297413",
+    "status_by_quote": "Right, the record of a signature is in the wallet file, so two copies don't see each other's. I don't see an easy way around that, I keep it documented as a limit for now."
+   },
+   {
+    "id": "r:6215196717",
+    "part": 3,
+    "type": "objection",
+    "kind": "correctness",
+    "text": "Locking the wallet does not stop a running nonce search, causing spend RPCs with additional inputs to fail without an explanation",
+    "quote": "`walletlock` does not stop a running search; `sendall` with a second input then returns `complete=false` without saying why.",
+    "clears_with": "change",
+    "status": "fixed",
+    "status_note": "locking wallet now stops running search with an informative error",
+    "author_replies": [
+     "c:7489297413"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "c:7489297413",
+    "status_by_quote": "Locking the wallet stops a running search, so the `sendall` case fails with \"Signing was interrupted, the wallet was locked\"."
+   },
+   {
+    "id": "r:6215196717",
+    "part": 4,
+    "type": "suggestion",
+    "kind": "interface",
+    "text": "Clarify createpqsbaddress error message when multiple active HD keys exist",
+    "quote": "With two active HD keys, `createpqsbaddress` fails with \"needs to have one with its private key\", which is misleading.",
+    "clears_with": "answer",
+    "status": "fixed",
+    "status_note": "error message updated to state exactly one active HD key is required",
+    "author_replies": [
+     "c:7489297413"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "c:7489297413",
+    "status_by_quote": "The HD key error says that the wallet needs exactly one active HD key."
+   },
+   {
+    "id": "r:6215196717",
+    "part": 5,
+    "type": "suggestion",
+    "kind": "interface",
+    "text": "Clarify in nonce_output help that only the OP_RETURN nonce variant is covered by the paper's proof",
+    "quote": "The `nonce_output` help could say that only the OP_RETURN nonce is covered by the paper's proof.",
+    "clears_with": "answer",
+    "status": "fixed",
+    "status_note": "help text updated",
+    "author_replies": [
+     "c:7489297413"
+    ],
+    "other_replies": [],
+    "fix_pushed": true,
+    "status_by_id": "c:7489297413",
+    "status_by_quote": "The `nonce_output` help says that the proof only covers the nonce in an output."
+   }
+  ],
+  "support": [],
+  "notes": "The author addressed and fixed all earlier objections from Yudis-bit and heathdutton. pjgg edited c:7441743141 to contain only performance benchmarks, removing the earlier claims from that statement. rgtzdev reviewed and tested, and the author addressed their comments.",
+  "waiting_on": [
+   {
+    "on": "author",
+    "what": "integrate updated paper with 20x performance improvement",
+    "id": "c:7489602144"
+   },
+   {
+    "on": "reviewer",
+    "what": "re-review and re-test following the author's fixes",
+    "id": "c:7489297413"
+   }
+  ]
+ },
+ "applied": {
+  "changes": [
+   "claim rc:4811942114: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942118: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942118#2: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942125: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942127: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942133: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942133#2: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942139: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942139#2: objection/change/open -> objection/change/fixed",
+   "claim rc:4811942145: suggestion/change/open -> suggestion/change/fixed",
+   "claim rc:4815119207: objection/change/open -> objection/change/fixed",
+   "claim rc:4815119207#2: objection/change/open -> objection/change/fixed",
+   "claim rc:4815119268: objection/change/open -> objection/change/fixed",
+   "claim rc:4815119316: objection/change/open -> objection/change/fixed",
+   "claim rc:4815119316#2: suggestion/answer/open -> suggestion/answer/fixed",
+   "claim c:7479176041 added (suggestion, clears with answer, answered) by pjgg",
+   "claim r:6215196717 added (suggestion, clears with answer, fixed) by rgtzdev",
+   "claim r:6215196717#2 added (objection, clears with answer, answered) by rgtzdev",
+   "claim r:6215196717#3 added (objection, clears with change, fixed) by rgtzdev",
+   "claim r:6215196717#4 added (suggestion, clears with answer, fixed) by rgtzdev",
+   "claim r:6215196717#5 added (suggestion, clears with answer, fixed) by rgtzdev",
+   "waiting on: author (integrate updated paper with 20x performance improvement), reviewer (re-review and re-test following the author's fixes)"
+  ],
+  "rejected": [],
+  "checks": [
+   "claim c:7441743141: omitted by the model; kept",
+   "claim c:7441743141#2: omitted by the model; kept",
+   "claim c:7441743141#3: omitted by the model; kept"
+  ]
+ }
+}

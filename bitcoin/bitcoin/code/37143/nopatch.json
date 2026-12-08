@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2026-12-08T01:17:48+00:00",
+ "card": "Hands off incoming I2P connections to ThreadSocketHandler via a single-slot queue instead of creating peer nodes directly on the I2P accept loop. This prevents bursts of inbound I2P connections from temporarily bypassing -maxconnections while evicted peers wait to be disconnected on the socket handler thread. It also standardizes inbound peer counting so peers already marked for disconnection are skipped consistently. Fixes issue #27843.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Fixes #27843: 'ThreadI2PAcceptIncoming temporarily bypasses 125 connection ceiling'",
+  "PR description: 'ThreadI2PAcceptIncoming() runs in its own loop and previously called CreateNodeFromAcceptedSocket() directly, so an I2P inbound burst could add replacement peers faster than ThreadSocketHandler() drained evicted ones, temporarily exceeding -maxconnections.'"
+ ],
+ "head_sha": "f7e6a65a1fa551bfa805b791339411f3372e7a11",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37143,
+ "patch_id": "nopatch",
+ "problem": "ThreadI2PAcceptIncoming previously created peer nodes directly on its own thread while peer teardown remained deferred to DisconnectNodes on ThreadSocketHandler. As a result, an inbound burst of I2P peers could allocate replacements faster than ThreadSocketHandler purged evicted peers, temporarily exceeding the -maxconnections limit.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "A synchronization or condition variable bug in the handoff queue could stall inbound I2P connection acceptance or deadlock the I2P listener thread."
+ },
+ "run": "run:20261208-0117-assess",
+ "scope_notes": "Introduces an AcceptedConnectionSlot synchronization primitive with condition variables for backpressure between the I2P listening thread and ThreadSocketHandler, along with accompanying unit tests.",
+ "size": {
+  "additions": 263,
+  "deletions": 19,
+  "files": 4,
+  "test_lines": null
+ },
+ "summary": "Hands off accepted I2P network sockets from the I2P accept thread to ThreadSocketHandler using a single-slot queue. It also unifies inbound peer counting across admission and eviction checks via a shared helper that ignores peers marked for disconnection.",
+ "uncertainties": []
+}

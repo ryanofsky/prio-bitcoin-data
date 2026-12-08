@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-08T01:17:42+00:00",
+ "card": "This pull request allows secondary indexes (blockfilterindex, coinstatsindex) to commit their progress to disk even when a chainstate flush notification arrives ahead of BlockConnected. Previously, an ancestor check in ChainStateFlushed rejected the notification, causing index commits to be skipped repeatedly. On pruned nodes using assumeutxo, this caused fatal crashes upon completion of background validation because historical blocks needed by the lagging index were already pruned. The change removes the redundant locator check, relying on Commit() to ensure indexes never write past flushed chainstate.",
+ "changed_since_previous": "No functional changes to the logic; updated test adjustments and rebase.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Issue #36939: 'Pruned node with blockfilterindex or coinstatsindex crashes when assumeutxo background validation completes (v32.1)'",
+  "PR description: 'Since #34897, a flush in ConnectTip() can report a block before the index receives BlockConnected for it. The locator check in ChainStateFlushed() then skips saving the index tip. On a pruned assumeutxo node, repeated skips can leave the saved tip so far behind that the index needs blocks that were pruned by the time it restarts after background validation.'"
+ ],
+ "head_sha": "1158797e8829e4e26478358dcd7ddcd9d93d7f02",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36948,
+ "patch_id": "6ecdcb1eb90ca928",
+ "problem": "When a chainstate flush occurs during ConnectTip(), the flush notification can reach secondary indexes before the matching BlockConnected notification. ChainStateFlushed() previously rejected the notification and skipped saving index progress. On pruned nodes running assumeutxo, repeatedly skipped flushes can leave the persisted index tip so far behind that the node crashes when background validation finishes because required historical blocks have already been pruned from disk.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "validation",
+   "other"
+  ],
+  "why": "A mistake in index flush logic could cause index state corruption or out-of-order writes against disk chainstate, causing index reload failures on node restart."
+ },
+ "run": "run:20261208-0117-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 45,
+  "deletions": 27,
+  "files": 2,
+  "test_lines": 41
+ },
+ "summary": "Removes the locator ancestor check in BaseIndex::ChainStateFlushed to allow secondary indexes to commit current progress when a chainstate flush occurs ahead of the index's BlockConnected notification. Commit() already verifies that the index only writes blocks up to an ancestor of the flushed chainstate tip, preventing premature commits.",
+ "uncertainties": []
+}

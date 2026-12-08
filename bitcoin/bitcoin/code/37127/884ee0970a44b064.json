@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-08T01:17:40+00:00",
+ "card": "Removes unused num_blocks and block_time parameters and an internal Chain::findBlock call from interfaces::Wallet::tryGetTxStatus, preventing it from acquiring cs_main. The Qt GUI calls tryGetTxStatus from the UI thread for visible transaction rows, causing multi-second application freezes during IBD or heavy block validation while cs_main is held. The author confirmed the freeze via minidumps on v32.1 and demonstrated smooth UI responsiveness after removing the call. There are no open dependencies.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author minidumps taken during 2-3 second freezes on v32.1 showed the main thread in `TransactionTablePriv::index` -> `tryGetTxStatus` -> `findBlock` waiting on `cs_main` (PR description)",
+  "PR #24067 rendered the `num_blocks` and `block_time` arguments completely unused in `TransactionRecord::updateStatus` (diff and PR description)"
+ ],
+ "head_sha": "1438225bb8130944dd568c887f74cd170a81c42b",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37127,
+ "patch_id": "884ee0970a44b064",
+ "problem": "Although `tryGetTxStatus` avoids blocking on `cs_wallet` using a try-lock, it blocked on `cs_main` when calling `findBlock` to fetch a timestamp unused since PR #24067. The Qt GUI calls this method from the main UI thread for visible transaction rows; when validation holds `cs_main` (such as during IBD), window events freeze the interface for seconds.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "wallet",
+   "gui"
+  ],
+  "why": "Mistakes could affect transaction status updating in the GUI, but the removed values are completely unused."
+ },
+ "run": "run:20261208-0117-assess",
+ "scope_notes": "Small mechanical cleanup across the wallet interface and Qt transaction record/table model.",
+ "size": {
+  "additions": 7,
+  "deletions": 19,
+  "files": 5,
+  "test_lines": 0
+ },
+ "summary": "Removes unused `num_blocks` and `block_time` output parameters from `interfaces::Wallet::tryGetTxStatus` along with an internal call to `Chain::findBlock`. This eliminates a `cs_main` lock acquisition from a method intended to be non-blocking.",
+ "uncertainties": []
+}

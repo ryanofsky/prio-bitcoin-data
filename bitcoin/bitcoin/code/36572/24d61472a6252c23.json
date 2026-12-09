@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-09T01:20:29+00:00",
+ "card": "Guards the CapnpProtocol IPC event loop with a dedicated mutex and acquires explicit EventLoopRef instances across protocol calls. In multiprocess serve mode, only the parent connection previously held a loop reference, leaving other threads vulnerable to data races or crashes if accessing the loop during parent disconnection. A loop reference is now retained throughout serve mode until parent disconnect, with thread-safe helpers managing reference acquisition.",
+ "changed_since_previous": "In `serve()` mode, `m_loop_ref` is now held for the entire lifetime of the parent connection and cleared via `onDisconnect`, rather than only being held temporarily during initialization.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Commit description: 'In serve() mode, the parent connection is the only reference keeping the loop running. Other CapnpProtocol methods called from threads not handling parent IPC requests do not hold their own references and therefore depend on the parent connection remaining alive.'",
+  "Author notes the implementation was suggested by Ryan Ofsky in upstream multiprocess discussions."
+ ],
+ "head_sha": "22b007e3c91c068031fe5e728314685af81b1f49",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36572,
+ "patch_id": "24d61472a6252c23",
+ "problem": "In multiprocess `serve()` mode, the parent connection was the only reference keeping the event loop alive. Methods invoked from other threads did not hold loop references and accessed the loop without synchronization, risking use-after-free, data races, or crashes if called concurrently with parent disconnection or loop shutdown.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "other"
+  ],
+  "why": "A synchronization bug here would affect only experimental multiprocess IPC builds, potentially causing a crash or deadlock during process shutdown."
+ },
+ "run": "run:20261209-0120-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 74,
+  "deletions": 28,
+  "files": 1,
+  "test_lines": 0
+ },
+ "summary": "Synchronizes access to `CapnpProtocol`'s event loop using a mutex and holds loop references across IPC calls and `serve()` mode. A reference is maintained while serving until the parent process disconnects, and methods calling into the loop obtain an `EventLoopRef` via helper functions.",
+ "uncertainties": []
+}

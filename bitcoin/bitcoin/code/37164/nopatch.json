@@ -1,0 +1,42 @@
+{
+ "assessed_at": "2026-12-09T01:20:55+00:00",
+ "card": "Wallet rescans via rescanblockchain and importdescriptors do not hold cs_wallet continuously, reading blocks outside the lock. If a chain reorganization occurs during this window, syncing the disconnected block under cs_wallet can trigger a CWalletTx::Update assertion failure that crashes bitcoind, or falsely record stale transactions as confirmed and spendable. This PR adds a check under cs_wallet verifying that the block is an ancestor of the wallet's last processed block, terminating the rescan with an error if it was disconnected. The author demonstrated reproducible node crashes under load across current release versions.",
+ "changed_since_previous": "",
+ "confidence": "medium",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "The author provided a reproduction script demonstrating timing-dependent node crashes on release binaries (v32.1 aborted at round 46 on a test Mac; round 118 on a Linux VM) and a deterministic test patch that triggers the abort immediately (PR description, linked issue #37139).",
+  "Review discussions on PR #31629 explicitly recognized and deferred fixing this unlocked rescan reorg window."
+ ],
+ "head_sha": "f2c7eba1547378ae1253d22970ba7e0f6fb0e6e7",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37164,
+ "patch_id": "nopatch",
+ "problem": "`rescanblockchain` and `importdescriptors` release `cs_wallet` while reading blocks from disk. If a reorg occurs between the active chain check and acquiring `cs_wallet` in `ScanBlock`, the scan attempts to sync transactions from a disconnected block, which either triggers a fatal assertion failure in `CWalletTx::Update` that crashes `bitcoind` or marks stale/conflicted transactions as confirmed in the wallet balance.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "wallet"
+  ],
+  "why": "Bugs in wallet rescan block validation could abort legitimate rescans, fail to sync wallet transactions, or leave balances in an inconsistent state."
+ },
+ "run": "run:20261209-0120-assess",
+ "scope_notes": "The diff was omitted from the prompt.",
+ "size": {
+  "additions": 131,
+  "deletions": 5,
+  "files": 3,
+  "test_lines": null
+ },
+ "summary": "Fix a race condition in wallet rescanning where a chain reorganization can invalidate a block while it is being read outside `cs_wallet`. Before syncing a block's transactions under `cs_wallet`, the scanner now checks whether the block is still an ancestor of the wallet's last processed block. If the block is no longer part of the wallet's active chain, the scan halts with a failure instead of syncing stale transactions.",
+ "uncertainties": [
+  "The exact diff could not be inspected because it was not provided."
+ ]
+}

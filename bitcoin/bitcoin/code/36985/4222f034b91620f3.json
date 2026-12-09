@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-09T01:20:38+00:00",
+ "card": "Bitcoin Core PR #36985 introduces an Events IPC interface using Cap'n Proto to stream ordered chain and mempool events with bounded memory buffering. It addresses long-standing ZMQ limitations where intermediate blocks are skipped, transaction topics conflate mempool entry with block inclusion, and sequence topics omit payloads and removal reasons. The author points to unresolved ZMQ shortcomings highlighted across PRs #19462, #23624, and #7753. The change also updates mempool eviction logic to track consumed sequence numbers when transactions are removed for a block.",
+ "changed_since_previous": "The implementation and core design remain the same as the previous revision, with rebased commits and minor updates.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author cites recurring notification gaps discussed in PR #19462 (comment 658304417), PR #23624, and PR #7753, where subscribers cannot distinguish mempool additions from block inclusions.",
+  "Author contrasts this approach with the push-based validation callback design in PR #29409, which blocks node validation on slow clients, whereas this interface uses a pull-based queue with a configurable byte ceiling (-ipceventsbuffer)."
+ ],
+ "head_sha": "49d6a714a91c091fcaae26db32d24999b1518c66",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36985,
+ "patch_id": "4222f034b91620f3",
+ "problem": "Downstream applications monitoring chain and mempool state cannot rely on ZMQ to maintain an accurate mirror without extra RPC round-trips. ZMQ block notifications skip intermediate blocks when several connect at once and omit initial block download, transaction topics fire for mined and disconnected transactions without identifying mempool entry, the sequence topic lacks serialized payloads and removal reasons, and ZMQ queue limits do not bound memory against full block payloads.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "rpc_api",
+   "mempool_policy"
+  ],
+  "why": "Modifies internal mempool removal logic and registers an event queue on CValidationInterface; concurrency bugs or improper locking could cause deadlocks or corrupt mempool sequence order."
+ },
+ "run": "run:20261209-0120-assess",
+ "scope_notes": "Adds hand-written Cap'n Proto serialization wrappers in events-types.h to bridge std::variant with Cap'n Proto unions due to current libmultiprocess limitations, and modifies CTxMemPool::removeUnchecked to return the consumed mempool sequence.",
+ "size": {
+  "additions": 894,
+  "deletions": 7,
+  "files": 20,
+  "test_lines": 371
+ },
+ "summary": "Adds an Events IPC interface using Cap'n Proto that delivers a pull-based, ordered stream of block and mempool notifications. Clients can subscribe to block connections, disconnections, mempool additions, and mempool removals with optional inclusion of serialized blocks or transactions, fees, and sequence numbers. Mempool removal tracking is updated so transactions removed when mined also record and report their consumed mempool sequence.",
+ "uncertainties": []
+}

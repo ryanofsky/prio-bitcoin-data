@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-09T01:20:36+00:00",
+ "card": "Updates CService::GetKey() to include the network identifier by default, preventing address key collisions between different networks such as Tor and I2P. Without network discrimination, per-peer Bloom filters tracking known addresses during relay could mistake a Tor address for an I2P address sharing identical 32-byte payloads and suppress gossip. AddrMan explicitly retains the network-less key calculation to keep bucket positions stable and avoid dropping addresses when loading existing peers.dat files.",
+ "changed_since_previous": "Added dedicated regression tests ensuring that AddrMan bucketing and legacy GetKey outputs remain stable.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'CService::GetKey() didn't include the network in the output. So in theory it would be possible for two I2P and Tor addresses to have the same output from CService::GetKey(). This would have unexpected results when used in the per-peer bloom filter of known addresses - we may wrongfully assume that a peer knows foo.onion when we have sent to them foo.i2p.'",
+  "Author note in PR description: 'I think it is minor but also the change is minor, so worth fixing IMO.'"
+ ],
+ "head_sha": "dcb15913166c3c22ea8423038e9a00a345deac3a",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36954,
+ "patch_id": "0b5d58ea6707454f",
+ "problem": "Raw Tor v3 and I2P addresses are both 32-byte hashes without network identifiers in their address bytes. Because CService::GetKey() previously omitted the network, identical address payloads on Tor and I2P produced the same key, which could cause a peer's known-address filter to falsely suppress relaying an address on one network if the other was already known.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "A flaw in address key calculation or addrman bucketing could silently corrupt peer address relay filters or cause stored peers in peers.dat to collide and be discarded."
+ },
+ "run": "run:20261209-0120-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 98,
+  "deletions": 12,
+  "files": 5,
+  "test_lines": 82
+ },
+ "summary": "Updates CService::GetKey() to include the network type by default using BIP155 (ADDRv2) serialization, making address keys unique across different network types. Preserves the legacy network-less key behavior for AddrMan bucket hashing to prevent bucket placement changes across node restarts. Adds unit tests to pin the expected bucket numbers and verify key distinction between Tor and I2P addresses.",
+ "uncertainties": []
+}

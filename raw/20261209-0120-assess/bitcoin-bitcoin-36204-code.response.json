@@ -1,0 +1,41 @@
+{
+ "run": "run:20261209-0120-assess",
+ "pr": "bitcoin/bitcoin#36204",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-09T01:20:27+00:00",
+ "usage": {
+  "input_tokens": 10119,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1396
+ },
+ "cost_usd": 0.01282425,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Adds an unextendable request completion deadline to the internal HTTP server to disconnect clients that trickle or stall requests. The deadline starts on the first received byte, expires after -rpcservertimeout without resetting on subsequent reads, clears once the request finishes parsing, and restarts when transmitting response data to the client.\",\n  \"problem\": \"The -rpcservertimeout timer only measures inactivity between reads, so a client that continuously trickles bytes without ever completing a request holds its connection slot indefinitely. Because connection slots are capped by -rpcmaxconnections (default 16) and request authentication occurs only after a complete request is parsed, an unauthenticated client can tie up all slots and deny access to local RPC callers.\",\n  \"evidence\": [\n    \"PR description: 'start a node with -rpcmaxconnections=2, open two sockets, and write \\\"GET / HTTP/1.1\\\\r\\\\n\\\" one byte at a time with ten seconds between bytes. bitcoin-cli getblockcount then hangs until one of the (trickling) sockets is closed.'\",\n    \"PR description notes the scope of the vulnerability: 'Because no request ever completes the authentication functions are never hit. The impact is low because RPC port binds to localhost by default, so this is a robustness fix rather than a remotely exploitable security issue.'\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"\",\n  \"changed_since_previous\": \"The implementation and overall approach remain unchanged, with minor updates or rebase across tests and comments.\",\n  \"card\": \"Adds a request completion deadline to the internal HTTP server so clients that fail to finish transmitting an HTTP request within -rpcservertimeout are disconnected. The existing idle timer resets on every read, allowing a client trickling bytes to hold an HTTP connection slot indefinitely without reaching the authentication stage. Because connection slots are capped (default 16 via -rpcmaxconnections), an unauthenticated process can exhaust them and lock out legitimate RPC callers. The author demonstrated this denial-of-service reproduction, while noting impact is mitigated because RPC binds to localhost by default.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\"rpc_api\"],\n    \"why\": \"Bugs in the deadline calculation or state tracking could prematurely disconnect legitimate clients sending slow or large RPC payloads.\"\n  }\n}",
+ "result": {
+  "summary": "Adds an unextendable request completion deadline to the internal HTTP server to disconnect clients that trickle or stall requests. The deadline starts on the first received byte, expires after -rpcservertimeout without resetting on subsequent reads, clears once the request finishes parsing, and restarts when transmitting response data to the client.",
+  "problem": "The -rpcservertimeout timer only measures inactivity between reads, so a client that continuously trickles bytes without ever completing a request holds its connection slot indefinitely. Because connection slots are capped by -rpcmaxconnections (default 16) and request authentication occurs only after a complete request is parsed, an unauthenticated client can tie up all slots and deny access to local RPC callers.",
+  "evidence": [
+   "PR description: 'start a node with -rpcmaxconnections=2, open two sockets, and write \"GET / HTTP/1.1\\r\\n\" one byte at a time with ten seconds between bytes. bitcoin-cli getblockcount then hangs until one of the (trickling) sockets is closed.'",
+   "PR description notes the scope of the vulnerability: 'Because no request ever completes the authentication functions are never hit. The impact is low because RPC port binds to localhost by default, so this is a robustness fix rather than a remotely exploitable security issue.'"
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "",
+  "changed_since_previous": "The implementation and overall approach remain unchanged, with minor updates or rebase across tests and comments.",
+  "card": "Adds a request completion deadline to the internal HTTP server so clients that fail to finish transmitting an HTTP request within -rpcservertimeout are disconnected. The existing idle timer resets on every read, allowing a client trickling bytes to hold an HTTP connection slot indefinitely without reaching the authentication stage. Because connection slots are capped (default 16 via -rpcmaxconnections), an unauthenticated process can exhaust them and lock out legitimate RPC callers. The author demonstrated this denial-of-service reproduction, while noting impact is mitigated because RPC binds to localhost by default.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "rpc_api"
+   ],
+   "why": "Bugs in the deadline calculation or state tracking could prematurely disconnect legitimate clients sending slow or large RPC payloads."
+  }
+ }
+}

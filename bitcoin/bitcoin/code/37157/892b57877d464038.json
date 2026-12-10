@@ -1,0 +1,45 @@
+{
+ "assessed_at": "2026-12-10T01:22:38+00:00",
+ "card": "Reworks legacy-to-descriptor wallet migration to construct the target wallet in an in-memory SQLite database, writing to disk only after migration completes successfully. Currently, migration swaps databases live on disk and mutates legacy wallet state, requiring risky file rollbacks if an error occurs. Migrating in memory avoids partial disk corruption, removes disk write overhead during conversion, and isolates legacy data handling away from core wallet logic. Depends on #36897.",
+ "changed_since_previous": "Initial commit series and diff provided; the scope and approach remain consistent with the initial description.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [
+   "#36897"
+  ],
+  "enables": [
+   "#37158"
+  ]
+ },
+ "evidence": [
+  "Description notes that 'migration swaps the database live and then operates on the legacy wallet as it was loaded into memory. This has been the cause of several issues in migration, related to needing to restore the original wallet file.'",
+  "Commit 72057395cc notes: 'Since the migrated wallet\\'s database now lives in memory during migration, it is no longer necessary to use a single db transaction for all of migration as there is no longer a disk I/O penalty per write.'"
+ ],
+ "head_sha": "6da8d05649c1d81b9b334a02a393df1f93a164bc",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "rest_of_diff"
+ ],
+ "number": 37157,
+ "patch_id": "892b57877d464038",
+ "problem": "Legacy wallet migration currently swaps databases live on disk while mutating the loaded legacy wallet in memory. If an error occurs midway through migration, the original wallet file must be restored from backup, risking corruption and consistency issues if file replacement fails. Migration also suffers from disk I/O write overhead and leaks legacy data structures into `CWallet`.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "high",
+  "touches": [
+   "wallet",
+   "wallet_storage"
+  ],
+  "why": "A flaw in wallet migration or database conversion could lead to corrupted wallets or lost access to private keys and funds."
+ },
+ "run": "run:20261210-0122-assess",
+ "scope_notes": "A substantial portion of the diff consists of code moved into the `src/wallet/legacy/` subdirectory and namespaces, including `LegacyDataSPKM` and legacy loading routines.",
+ "size": {
+  "additions": 2570,
+  "deletions": 2617,
+  "files": 30,
+  "test_lines": 279
+ },
+ "summary": "Reworks the legacy-to-descriptor wallet migration process to assemble the new descriptor wallet in an in-memory SQLite database and flush it to disk only after migration succeeds. The original legacy BerkeleyDB database remains untouched until the migration completes successfully, eliminating the need to rename or swap database files live on disk. In addition, legacy migration logic, types, and loading routines are further isolated into a dedicated `legacy_migration` namespace and `LegacyWallet` subclass.",
+ "uncertainties": []
+}

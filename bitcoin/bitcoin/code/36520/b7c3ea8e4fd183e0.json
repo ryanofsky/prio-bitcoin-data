@@ -1,0 +1,42 @@
+{
+ "assessed_at": "2026-12-10T01:22:42+00:00",
+ "card": "Hardens interfaces::Chain implementations against crashes and uninitialized reads caused by invalid IPC calls, and fixes wallet notification cleanup. Currently, Chain methods assume in-process C++ callers and crash via assertions or null dereferences on bad inputs, client notification errors terminate the validation scheduler thread, and findAncestorByHash falsely reports success for unknown descendant blocks (#36472). The PR adds argument validation, catches IPC exceptions in notification proxies, zeroes getTransactionAncestry outputs, and ensures wallets unregister notifications if AttachChain throws. This unblocks exposing the Chain interface over IPC in #29409 without exposing the node to client-induced crashes.",
+ "changed_since_previous": "Added zero-initialization of optional size and fee outputs in getTransactionAncestry for missing mempool transactions, and modified CWallet::AttachChain to disconnect notifications if an exception is thrown while attaching.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": [
+   "#29409"
+  ]
+ },
+ "evidence": [
+  "Fixes issue #36472 ('interfaces: findAncestorByHash returns true for an unknown descendant')",
+  "Description notes: 'A program using the Chain IPC interface from #29409 can crash bitcoin-node with a single bad call: asking for a block hash above the tip, passing a negative height to hasBlocks, leaving the transaction argument of broadcastTransaction or checkChainLimits unset, or returning an error from a notification handler.'",
+  "Crash vectors and uninitialized value issues were reported by multiple reviewers (zaidmstrr, willcl-ark, xyzconstant, cyb3ralbert, jaromil) during review of #29409"
+ ],
+ "head_sha": "3b22eeb73272de0b76946d33b2b1206ec66110a3",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 36520,
+ "patch_id": "b7c3ea8e4fd183e0",
+ "problem": "interfaces::Chain methods assume well-behaved in-process C++ callers that obey strict preconditions. When exposed across IPC in #29409, invalid arguments or null fields crash bitcoin-node via assertion failures or null pointer dereferences, uninitialized output pointers leak garbage data, and client failures in notification handlers crash the validation scheduler thread. Additionally, findAncestorByHash erroneously returns true for unknown descendant blocks (#36472), and making getBlockHash throw can leave a failed wallet registered for chain notifications if AttachChain throws during a concurrent reorg.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "wallet",
+   "other"
+  ],
+  "why": "Alters locking and exception cleanup during wallet chain attachment and validation notification forwarding, where mistakes could cause deadlocks or leaked notification handlers."
+ },
+ "run": "run:20261210-0122-assess",
+ "scope_notes": "Touches both node IPC interface implementations and wallet notification attachment cleanup logic.",
+ "size": {
+  "additions": 195,
+  "deletions": 15,
+  "files": 5,
+  "test_lines": 112
+ },
+ "summary": "Hardens node implementations of interfaces::Chain against crashes and uninitialized reads from invalid IPC calls, and ensures wallet chain notifications are disconnected if chain attachment fails. It replaces asserts and null dereferences with argument validation and error returns, catches ipc::Exception in validation interface callbacks, ensures getTransactionAncestry zeroes all output arguments when a transaction is absent from the mempool, and fixes a logic bug in findAncestorByHash.",
+ "uncertainties": []
+}

@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-10T01:22:50+00:00",
+ "card": "Wallet rescans via rescanblockchain and importdescriptors release cs_wallet while reading blocks from disk. If a chain reorganization occurs during this window or before the wallet processes reorg notifications, syncing the block can trigger an assertion crash in CWalletTx::Update or mark invalid transactions as confirmed and spendable. This PR checks under cs_wallet that each scanned block is an ancestor of the wallet's last processed block, terminating with a failure if it is not. The author demonstrated that the crash is reproducible across multiple released versions under moderate load.",
+ "changed_since_previous": "Diff provided; implementation and test suite match the earlier description.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Author provides a reproduction script in an external gist that triggers the CWalletTx::Update node abort within several hundred rounds under load across releases v30.4, v31.2, and v32.1 (reproduced in 46 rounds on a Mac and 118 rounds on a Linux VM).",
+  "Linked issue #37139 was previously reported privately to the Bitcoin Core security team, who directed the author to open a public issue because it was not considered an exploitable security vulnerability.",
+  "Prior PR #31629 resolved the issue for scans holding cs_wallet throughout, explicitly deferring the case where the wallet lock is released between blocks."
+ ],
+ "head_sha": "55b9d462ab26cefc0ec87c4ae5c46c895b5fb374",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37164,
+ "patch_id": "f266605408947ec9",
+ "problem": "Commands like rescanblockchain and importdescriptors drop cs_wallet while reading blocks from disk. If a chain reorganization is processed while the lock is released, or if the rescan encounters a reorg before the wallet processes the disconnect notifications, syncing the block under cs_wallet either trips an assertion in CWalletTx::Update and aborts the node or records a stale/conflicted transaction as confirmed and spendable.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "wallet"
+  ],
+  "why": "A flaw in the ancestor check could prematurely abort wallet rescans or cause wallet balances to sync incorrect transaction confirmation states."
+ },
+ "run": "run:20261210-0122-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 169,
+  "deletions": 5,
+  "files": 3,
+  "test_lines": 142
+ },
+ "summary": "Check that a block is an ancestor of the wallet's last processed block under cs_wallet before syncing its transactions during rescans that do not save progress. If a chain reorganization disconnected the block or if the wallet has not yet processed a reorg the rescan encountered, the scan stops and returns a failure instead of syncing conflicting block state. Rescans that save progress while holding cs_wallet continuously, such as AttachChain on startup, are excluded from the check.",
+ "uncertainties": []
+}

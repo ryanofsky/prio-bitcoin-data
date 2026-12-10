@@ -1,0 +1,41 @@
+{
+ "assessed_at": "2026-12-10T01:22:34+00:00",
+ "card": "Bitcoin Core iterates over every transaction output a wallet has ever observed during balance calculations and coin selection, creating noticeable latency for wallets with extensive transaction histories. This PR separates outputs that are confirmed spent or conflicted into an unusable container so that balance checks and coin selection only iterate active and unconfirmed-spent outputs. It also embeds key transaction metadata directly inside each WalletTXO to remove parent transaction lookups, and persists the transaction's from-me status to the wallet database.",
+ "changed_since_previous": "Refactored test helpers to use standard wallet context creation, adjusted block disconnection to iterate transactions in reverse order when updating TXO sets, and added a functional test verifying that double-spends committed via RPC are marked inactive.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'This TXO set is iterated for balance checking and coin selection preparation, which can still be slow for wallets that have had a lot of activity. This PR aims to improve the performance of such wallets by moving UTXOs that are definitely no longer spendable to a different map in the wallet so that far fewer TXOs need to be iterated for the aforementioned functions.'",
+  "Linked follow-up PR #34360 ('bench: add WalletBalanceManySpent for high-history wallet scenario') was created specifically to benchmark this scenario."
+ ],
+ "head_sha": "c3bddf9a4f690ea72218b22010a610c354ec77c9",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "rest_of_diff"
+ ],
+ "number": 27865,
+ "patch_id": "aa973979dd4e3de4",
+ "problem": "Wallets with extensive transaction histories experience sluggish balance calculations and coin selection because `AvailableCoins` and balance checks iterate over every output the wallet has ever received, including long-spent or conflicted outputs.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "high",
+  "touches": [
+   "wallet",
+   "wallet_storage"
+  ],
+  "why": "Mistakes in tracking spent output states or wallet serialization could corrupt wallet records, miscalculate spendable balances, or cause failed coin selection."
+ },
+ "run": "run:20261210-0122-assess",
+ "scope_notes": "Changes on-disk wallet serialization by appending an optional `m_from_me` boolean at the end of serialized `CWalletTx` records.",
+ "size": {
+  "additions": 561,
+  "deletions": 180,
+  "files": 20,
+  "test_lines": 206
+ },
+ "summary": "Splits the wallet's in-memory transaction output index by moving outputs that are confirmed spent or conflicted into a separate `m_unusable_txos` map, leaving only unspent or unconfirmed-spent outputs in `m_txos`. In addition, embeds transaction-level attributes (state, version, creation time, coinbase status, and a persistent `m_from_me` flag) directly into `WalletTXO` so that output iteration avoids looking up the parent `CWalletTx`.",
+ "uncertainties": []
+}

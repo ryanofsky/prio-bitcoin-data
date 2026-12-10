@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-10T01:22:24+00:00",
+ "card": "Adds a Windows symlink and reparse point check via Win32 GetFileAttributesW to work around GCC libstdc++'s missing symlink support on Windows. This prevents ListDatabases from recursively searching directory symlinks or reparse points on Windows and ensures GetWalletPath rejects symlinks to wallet files. It also re-enables symlink functional test coverage for Windows in wallet_multiwallet.py.",
+ "changed_since_previous": "Base PR #34418 has merged, rebasing the PR to isolate the Windows symlink implementation and test re-enabling.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "The PR description cites GCC libstdc++ source code showing lack of Windows symlink support: libstdc++-v3/src/filesystem/ops-common.h",
+  "Commit e4dce40f84 notes that 'Although recursive_directory_iterator already doesn't recurse symlinks, since GCC doesn't implement symlink detection on Windows, we need to use IsSymlink to detect symlinks on Windows in order to avoid recursing them.'"
+ ],
+ "head_sha": "af39f6c7811b6d7e12baabcf5da7df268f65b6b9",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 34603,
+ "patch_id": "4038bfb5022e73ed",
+ "problem": "On Windows builds using MinGW GCC, `std::filesystem` does not support symlink detection. Because symlinks are reported as regular files or directories, `ListDatabases` can recursively traverse symlinked directories, and `GetWalletPath` fails to reject symlinked wallet files.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "wallet"
+  ],
+  "why": "A false positive or unhandled file attribute error in IsSymlink could prevent users on Windows from discovering or loading valid wallet files."
+ },
+ "run": "run:20261210-0122-assess",
+ "scope_notes": "On Windows, checking `FILE_ATTRIBUTE_REPARSE_POINT` matches all reparse points, which includes directory junction points and OneDrive cloud mount folders in addition to symbolic links.",
+ "size": {
+  "additions": 58,
+  "deletions": 40,
+  "files": 5,
+  "test_lines": 66
+ },
+ "summary": "Introduces an `IsSymlink` filesystem helper that checks for `FILE_ATTRIBUTE_REPARSE_POINT` on Windows while delegating to `std::filesystem::is_symlink` on POSIX systems. In `ListDatabases`, the helper prevents recursive directory traversal into symlinked directories and reparse points. In `GetWalletPath`, it prevents symlinks to files from being accepted as regular wallet files, and re-enables symlink assertions on Windows in `wallet_multiwallet.py`.",
+ "uncertainties": []
+}

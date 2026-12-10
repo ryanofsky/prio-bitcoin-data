@@ -1,0 +1,42 @@
+{
+ "run": "run:20261210-0122-assess",
+ "pr": "bitcoin/bitcoin#36187",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-10T01:22:28+00:00",
+ "usage": {
+  "input_tokens": 10180,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1894
+ },
+ "cost_usd": 0.0147375,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Requires HTTP server listen socket binds to fail closed during startup rather than ignoring bind failures when at least one endpoint succeeds. Under default settings, the IPv4 loopback bind is mandatory unless probing an ephemeral port reveals the entire IPv4 network stack is unavailable, while default IPv6 remains optional. When explicit `-rpcbind` addresses are provided, all configured endpoints must bind successfully.\",\n  \"problem\": \"If another local process squats on the default IPv4 RPC port, bitcoind fails open as long as IPv6 is available, generating an RPC auth cookie. Because bitcoin-cli defaults to connecting over IPv4, it transmits the authentication cookie in plaintext to the foreign process, allowing an unprivileged local user to capture credentials and control bitcoind over IPv6.\",\n  \"evidence\": [\n    \"PR description: 'When bitcoind starts and the HTTP IPv4 listen address is occupied by another process, but the IPv6 address is available, the server fails open and generates a cookie file. When bitcoin-cli runs it picks up the cookie file and sends the credentials in plain text to the non-bitcoind process running on the default IPv4 port. An attacker can then use the credentials to commandeer bitcoind over IPv6.'\",\n    \"PR description notes historical regression: commit 40b556d3742 in 2015 switched HTTP servers to Libevent and inadvertently relaxed binding from requiring IPv4 to requiring either IPv4 or IPv6.\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"Refactors GetBindAddresses() to return a variant distinguishing default binds from explicit binds, and skips duplicate endpoints while preserving IPv6 scope IDs.\",\n  \"changed_since_previous\": \"Added fallback detection for IPv6-only environments: if binding the default IPv4 port fails, bitcoind attempts to bind an ephemeral IPv4 port. If that also fails while IPv6 succeeds, it assumes the IPv4 stack is disabled and allows startup on IPv6 instead of failing closed.\",\n  \"card\": \"This PR requires that bitcoind's default IPv4 loopback bind succeeds during HTTP server initialization and that all explicitly configured -rpcbind addresses succeed. If another local process squats on the default IPv4 port, bitcoind previously started anyway on IPv6 and generated an auth cookie, which bitcoin-cli would send in plaintext to the squatting process. An ephemeral IPv4 port probe is included so IPv6-only environments can still start under default settings. This fixes a local credential exfiltration issue that has existed since libevent HTTP binding was introduced in 2015.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\n      \"rpc_api\",\n      \"tests\"\n    ],\n    \"why\": \"Mistakes in HTTP bind validation or IPv4 stack availability detection could prevent bitcoind from starting on systems with unusual network configurations.\"\n  }\n}",
+ "result": {
+  "summary": "Requires HTTP server listen socket binds to fail closed during startup rather than ignoring bind failures when at least one endpoint succeeds. Under default settings, the IPv4 loopback bind is mandatory unless probing an ephemeral port reveals the entire IPv4 network stack is unavailable, while default IPv6 remains optional. When explicit `-rpcbind` addresses are provided, all configured endpoints must bind successfully.",
+  "problem": "If another local process squats on the default IPv4 RPC port, bitcoind fails open as long as IPv6 is available, generating an RPC auth cookie. Because bitcoin-cli defaults to connecting over IPv4, it transmits the authentication cookie in plaintext to the foreign process, allowing an unprivileged local user to capture credentials and control bitcoind over IPv6.",
+  "evidence": [
+   "PR description: 'When bitcoind starts and the HTTP IPv4 listen address is occupied by another process, but the IPv6 address is available, the server fails open and generates a cookie file. When bitcoin-cli runs it picks up the cookie file and sends the credentials in plain text to the non-bitcoind process running on the default IPv4 port. An attacker can then use the credentials to commandeer bitcoind over IPv6.'",
+   "PR description notes historical regression: commit 40b556d3742 in 2015 switched HTTP servers to Libevent and inadvertently relaxed binding from requiring IPv4 to requiring either IPv4 or IPv6."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "Refactors GetBindAddresses() to return a variant distinguishing default binds from explicit binds, and skips duplicate endpoints while preserving IPv6 scope IDs.",
+  "changed_since_previous": "Added fallback detection for IPv6-only environments: if binding the default IPv4 port fails, bitcoind attempts to bind an ephemeral IPv4 port. If that also fails while IPv6 succeeds, it assumes the IPv4 stack is disabled and allows startup on IPv6 instead of failing closed.",
+  "card": "This PR requires that bitcoind's default IPv4 loopback bind succeeds during HTTP server initialization and that all explicitly configured -rpcbind addresses succeed. If another local process squats on the default IPv4 port, bitcoind previously started anyway on IPv6 and generated an auth cookie, which bitcoin-cli would send in plaintext to the squatting process. An ephemeral IPv4 port probe is included so IPv6-only environments can still start under default settings. This fixes a local credential exfiltration issue that has existed since libevent HTTP binding was introduced in 2015.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "rpc_api",
+    "tests"
+   ],
+   "why": "Mistakes in HTTP bind validation or IPv4 stack availability detection could prevent bitcoind from starting on systems with unusual network configurations."
+  }
+ }
+}

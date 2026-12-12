@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-12T01:24:08+00:00",
+ "card": "Routes accepted I2P sockets through a single-slot handoff queue to ThreadSocketHandler instead of creating peer nodes directly on the background I2P thread. This solves issue #27843, where inbound I2P bursts could temporarily breach -maxconnections because peer admission ran concurrently with the slower, asynchronous disconnection of evicted peers. It also unifies inbound peer counting across admission and eviction routines so peers already marked for disconnection are consistently ignored. Unit tests verify single-slot backpressure, peer accounting, and clean shutdown interruption.",
+ "changed_since_previous": "The architectural approach and two-commit structure remain unchanged from the previous version.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Fixes open issue #27843 ('ThreadI2PAcceptIncoming temporarily bypasses 125 connection ceiling').",
+  "Supercedes closed PR #27912, taking an alternative architectural approach by serializing socket admission onto the socket handler loop instead of forcing synchronous disconnections within `AttemptToEvictConnection()`."
+ ],
+ "head_sha": "9a1180e6ccdf3bc6f04a0651a0e545c9f792e398",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37143,
+ "patch_id": "92a158a102f85f7e",
+ "problem": "`ThreadI2PAcceptIncoming()` previously instantiated nodes immediately via `CreateNodeFromAcceptedSocket()`. Because inbound peer eviction only flags peers with `fDisconnect` while actual socket teardown occurs asynchronously in `DisconnectNodes()` on `ThreadSocketHandler()`, an incoming burst of I2P connections could admit new peers faster than evicted ones were removed, temporarily exceeding `-maxconnections`.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "p2p"
+  ],
+  "why": "Mistakes in the handoff slot, sleep-wait loop, or inbound peer accounting could stall incoming I2P connections or allow connection limits to be bypassed."
+ },
+ "run": "run:20261212-0123-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 229,
+  "deletions": 19,
+  "files": 4,
+  "test_lines": 152
+ },
+ "summary": "Routes accepted I2P sockets through a single-slot handoff queue (`AcceptedConnectionSlot`) to `ThreadSocketHandler` instead of creating `CNode` objects directly on the background I2P accept thread. Inbound socket admission is processed in `SocketHandlerListening()` on the same thread that cleans up disconnected peers. Additionally, peer counting across admission and eviction checks is unified into a shared `CountInboundPeers()` helper that ignores peers already marked for disconnection (`fDisconnect`).",
+ "uncertainties": []
+}

@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-12T01:23:45+00:00",
+ "card": "Makes LevelDB point-read and deserialization failures immediately fatal across all CDBWrapper databases, logging diagnostic information and dispatching kernel fatal-error notifications before aborting. This prevents callers from misinterpreting corrupted records as missing entries or continuing to operate nodes with corrupt indexes. It eliminates CCoinsViewErrorCatcher, removes CDBWrapper::TryRead(), and restricts HaveCoin to CCoinsViewCache.",
+ "changed_since_previous": "Added release notes and libbitcoinkernel documentation detailing the fatal abort behavior during startup point reads and its effect on GUI rebuild prompts and kernel host processes.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: \"#34931 made unreadable coin entries fatal through CCoinsViewErrorCatcher. Other callers of CDBWrapper::Read() can still mistake an undecodable value for a missing entry or receive a LevelDB read error while the node keeps running.\"",
+  "Commit 803bb63d5f: \"Log LevelDB point-read failures, notify through the supplied kernel::Notifications, and abort so an index read error cannot leave the node running.\"",
+  "Commit ba0975a3a9: \"Make Read() abort on deserialization failures and return false only for missing keys. Use Read() for legacy txindex lookups so an undecodable entry aborts in the same commit.\""
+ ],
+ "head_sha": "a9ce3ac4a2ea4d2523bff39f8c8c0e57dd0e648a",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 34132,
+ "patch_id": "d56ed88488135bd6",
+ "problem": "Callers of CDBWrapper::Read() outside the coin view can mistake undecodable records for missing entries or encounter LevelDB point-read errors that fail individual RPC or REST calls while allowing the node to continue running on corrupted database state. Additionally, handling read errors in higher layers required wrapping coin views in CCoinsViewErrorCatcher and performing redundant manual existence checks across secondary indexes.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "validation"
+  ],
+  "why": "A flaw in error discrimination could treat valid missing entries as read failures and crash node processes via std::abort()."
+ },
+ "run": "run:20261212-0123-assess",
+ "scope_notes": "Touches CDBWrapper and all major databases backed by it (chainstate, block index, txindex, blockfilter, coinstatsindex, txospenderindex). Startup point-read errors now bypass the GUI database rebuild prompt and abort immediately.",
+ "size": {
+  "additions": 297,
+  "deletions": 397,
+  "files": 33,
+  "test_lines": 277
+ },
+ "summary": "Makes LevelDB point-read and value deserialization failures fatal inside CDBWrapper by logging the database path, notifying through kernel::Notifications, and calling std::abort(). It wires notifications into DBParams across the chainstate, block index, secondary indexes, and temporary UTXO databases. The change also removes CCoinsViewErrorCatcher and CDBWrapper::TryRead(), while restricting HaveCoin() to CCoinsViewCache.",
+ "uncertainties": []
+}

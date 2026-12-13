@@ -1,0 +1,44 @@
+{
+ "run": "run:20261213-0118-assess",
+ "pr": "bitcoin/bitcoin#37005",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-13T01:18:45+00:00",
+ "usage": {
+  "input_tokens": 7145,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2043
+ },
+ "cost_usd": 0.01302,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Captures socket error codes via WSAGetLastError immediately following failed Send and Recv calls while still inside the socket mutex critical section. This prevents mutex-unlocking logic from resetting the thread's last-error value before the HTTP server or P2P socket handlers evaluate it. It also adds unit tests exercising recoverable non-blocking socket errors across both subsystems.\",\n  \"problem\": \"On Windows MinGW builds compiled with lock-order debugging (DEBUG_LOCKORDER), releasing m_sock_mutex executes lock-tracking code that calls std::this_thread::get_id(), clearing the thread last-error code to 0. When non-blocking socket operations return recoverable errors like WSAEWOULDBLOCK, the networking and HTTP logic misses the error code, assumes a permanent failure, and drops the connection, causing unit test failures.\",\n  \"evidence\": [\n    \"Fixes #36973 ('Unit tests on Windows with DEBUG_LOCKORDER have been broken for a while'), which identified that releasing m_sock_mutex calls std::this_thread::get_id() and clears last-error state.\",\n    \"PR description notes that httpserver_tests/http_socket_error_tests failed because clearing WSAEWOULDBLOCK caused the server to disconnect instead of retrying after the first mock Send failure.\",\n    \"Issue #36973 traces the regression to PR #35614 ('HTTPServer: Prevent race condition between worker thread and I/O thread'), with participants requesting a backport to 32.x.\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"The changes to production code in net.cpp and httpserver.cpp are minimal (under 15 lines modified), but the PR includes new unit tests for both HTTP and P2P retry logic comprising the majority of the diff.\",\n  \"changed_since_previous\": \"No substantial changes to the approach or scope; the implementation still moves WSAGetLastError calls inside the lock and provides tests for both HTTP and P2P paths.\",\n  \"card\": \"Captures Windows socket errors immediately after failed socket Send and Recv operations while still within the socket mutex critical section across both HTTP server and P2P networking paths. On Windows MinGW builds with DEBUG_LOCKORDER, lock-release tracking resets the thread's last-error code to 0, converting transient errors like WSAEWOULDBLOCK into permanent connection drops and breaking unit tests. This resolves issue #36973, a regression introduced in PR #35614 for which a 32.x backport was requested.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\n      \"p2p\",\n      \"rpc_api\",\n      \"tests\"\n    ],\n    \"why\": \"Incorrect socket error retrieval could cause transient non-blocking network or RPC socket errors to be treated as fatal, dropping active peer or RPC client connections.\"\n  }\n}",
+ "result": {
+  "summary": "Captures socket error codes via WSAGetLastError immediately following failed Send and Recv calls while still inside the socket mutex critical section. This prevents mutex-unlocking logic from resetting the thread's last-error value before the HTTP server or P2P socket handlers evaluate it. It also adds unit tests exercising recoverable non-blocking socket errors across both subsystems.",
+  "problem": "On Windows MinGW builds compiled with lock-order debugging (DEBUG_LOCKORDER), releasing m_sock_mutex executes lock-tracking code that calls std::this_thread::get_id(), clearing the thread last-error code to 0. When non-blocking socket operations return recoverable errors like WSAEWOULDBLOCK, the networking and HTTP logic misses the error code, assumes a permanent failure, and drops the connection, causing unit test failures.",
+  "evidence": [
+   "Fixes #36973 ('Unit tests on Windows with DEBUG_LOCKORDER have been broken for a while'), which identified that releasing m_sock_mutex calls std::this_thread::get_id() and clears last-error state.",
+   "PR description notes that httpserver_tests/http_socket_error_tests failed because clearing WSAEWOULDBLOCK caused the server to disconnect instead of retrying after the first mock Send failure.",
+   "Issue #36973 traces the regression to PR #35614 ('HTTPServer: Prevent race condition between worker thread and I/O thread'), with participants requesting a backport to 32.x."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "The changes to production code in net.cpp and httpserver.cpp are minimal (under 15 lines modified), but the PR includes new unit tests for both HTTP and P2P retry logic comprising the majority of the diff.",
+  "changed_since_previous": "No substantial changes to the approach or scope; the implementation still moves WSAGetLastError calls inside the lock and provides tests for both HTTP and P2P paths.",
+  "card": "Captures Windows socket errors immediately after failed socket Send and Recv operations while still within the socket mutex critical section across both HTTP server and P2P networking paths. On Windows MinGW builds with DEBUG_LOCKORDER, lock-release tracking resets the thread's last-error code to 0, converting transient errors like WSAEWOULDBLOCK into permanent connection drops and breaking unit tests. This resolves issue #36973, a regression introduced in PR #35614 for which a 32.x backport was requested.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "p2p",
+    "rpc_api",
+    "tests"
+   ],
+   "why": "Incorrect socket error retrieval could cause transient non-blocking network or RPC socket errors to be treated as fatal, dropping active peer or RPC client connections."
+  }
+ }
+}

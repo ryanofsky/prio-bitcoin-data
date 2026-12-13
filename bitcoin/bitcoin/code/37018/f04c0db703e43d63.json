@@ -1,0 +1,39 @@
+{
+ "assessed_at": "2026-12-13T01:18:43+00:00",
+ "card": "Fixes a bug where InferScript generated invalid descriptors for scripts containing off-curve public keys or x-only public keys, causing descriptor parsers and RPCs like getdescriptorinfo to reject them. To avoid doubling the execution time of wallet coin selection from repeated curve-point checks during size estimation, the PR also caches the inferred descriptor in WalletTXO. Benchmark measurements in the description show wallet_create_tx improves from 55.9 ms/op pre-fix to 52.7 ms/op after caching.",
+ "changed_since_previous": "Added validation for x-only public keys in `InferXOnlyPubkey` using `CPubKey::IsFullyValid`, updated `InferScript` callers to handle null results, and added test cases for invalid taproot output keys.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "Commit 0c16bd699c and functional tests in `test/functional/rpc_decodescript.py` show scripts containing invalid pubkeys previously inferred descriptors that failed subsequent `getdescriptorinfo` validation.",
+  "PR description benchmarks show adding the curve check slowed `wallet_create_tx` from 55.9 ms/op to 125.3 ms/op, while caching the descriptor on `WalletTXO` brings it down to 52.7 ms/op."
+ ],
+ "head_sha": "8db74b50d61327151e1f9a92292c65dd9a014b57",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37018,
+ "patch_id": "f04c0db703e43d63",
+ "problem": "`InferScript` produces descriptors containing invalid public keys when given scripts with off-curve keys, which downstream descriptor parsers and RPCs like `getdescriptorinfo` reject. Adding full curve validation to inference doubled the runtime of wallet size estimation in `AvailableCoins` because descriptors were repeatedly re-inferred for all candidate outputs.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "wallet",
+   "rpc_api"
+  ],
+  "why": "Mistakes in cached TXO descriptor construction or input size calculations could lead to incorrect fee estimation or failed coin selection when creating transactions."
+ },
+ "run": "run:20261213-0118-assess",
+ "scope_notes": "",
+ "size": {
+  "additions": 142,
+  "deletions": 17,
+  "files": 5,
+  "test_lines": 93
+ },
+ "summary": "Validates that public keys and x-only public keys are on the secp256k1 curve during descriptor inference, causing scripts with invalid keys to fall back to raw or address descriptors instead of producing unparseable descriptors. To offset the performance cost of curve checks, the wallet stores the inferred descriptor on `WalletTXO` when refreshing transaction outputs rather than re-inferring it for every output during `AvailableCoins`.",
+ "uncertainties": []
+}

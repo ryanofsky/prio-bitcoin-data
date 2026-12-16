@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2026-12-16T01:27:09+00:00",
+ "card": "Adds BlockTemplate::checkSolution() to the IPC mining interface so external mining software can pre-validate custom coinbase transactions and block headers against an active template without transferring full blocks. Currently, clients like Stratum Local servers must repeatedly serialize and transfer multi-megabyte blocks over IPC to validate coinbases, while pools like ckpool cannot pre-validate coinbases at all prior to finding a solution, risking hashing on invalid templates. The PR replaces full-block IPC round-trips with lightweight validation of only the coinbase and header fields, and guards template modifications across IPC worker threads with a mutex.",
+ "changed_since_previous": "No substantive changes in approach or scope since previous description.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: ckpool 'has no way today to consensus-validate custom coinbases (solo payouts, on-chain payout splits, custom scriptSig) until submitSolution() runs on a solved block', leading to risk of miners hashing on invalid templates.",
+  "PR description: Stratum Local server currently calls 'getBlock(), slices out the raw transactions, re-assembles the full ~1.5 to 4 MB block with its custom coinbase, and sends it back over IPC to Mining::checkBlock... on every template refresh', causing unnecessary re-serialization and IPC overhead.",
+  "Linked issue #37012 requests checkSolution() specifically to eliminate getBlock() overhead for custom coinbase validation."
+ ],
+ "head_sha": "25e49bcdec6ffbe7fe15e46d8c7ff1fad15d7d06",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37230,
+ "patch_id": "3bbda34cbcea416e",
+ "problem": "Mining clients using the IPC interface to construct custom coinbases (such as Stratum v2 Job Declaration clients or pool software) must currently fetch the full 1.5 to 4 MB block and round-trip it back over IPC to Mining::checkBlock() to validate consensus rules. Clients that bypass full block transfers have no way to pre-validate custom coinbases before hashing, risking wasted hash power if subsidy calculations, witness commitments, or script limits are invalid.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "validation",
+   "other"
+  ],
+  "why": "A concurrency bug or lock ordering flaw in BlockTemplateImpl could stall IPC mining threads, or an error in block candidate assembly could cause node validation to misreport template solution validity."
+ },
+ "run": "run:20261216-0126-assess",
+ "scope_notes": "Extends the Cap'n Proto IPC mining interface schema with a new method and updates BlockTemplate thread synchronization to prevent data races during concurrent IPC requests.",
+ "size": {
+  "additions": 229,
+  "deletions": 16,
+  "files": 6,
+  "test_lines": 136
+ },
+ "summary": "Adds BlockTemplate::checkSolution() to the IPC BlockTemplate interface and Cap'n Proto schema, allowing mining clients to pre-validate candidate coinbase transactions and header fields against an in-memory block template without transferring the entire block. It also extracts a common CheckBlockValidity() helper around TestBlockValidity() and introduces a mutex to guard mutable BlockTemplateImpl block members against concurrent IPC calls.",
+ "uncertainties": []
+}

@@ -1,0 +1,43 @@
+{
+ "run": "run:20261216-0126-assess",
+ "pr": "bitcoin/bitcoin#33847",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-16T01:26:34+00:00",
+ "usage": {
+  "input_tokens": 15432,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1667
+ },
+ "cost_usd": 0.01782525,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Updates the libbitcoinkernel C API and C++ wrapper to associate logging connections with specific contexts via btck_context_options_set_logger and configure minimum log levels per connection. It also reworks callback dispatch to run without holding the logger mutex, tracking in-flight callback executions to avoid deadlocks when callbacks invoke kernel functions or re-enter logging.\",\n  \"problem\": \"Every kernel logging connection receives all kernel log output across all contexts at a single process-wide minimum level, making it impossible for multi-context consumers to isolate log streams. Furthermore, executing logging callbacks while holding the internal logger mutex prevented callbacks from invoking kernel API functions or handling re-entrant logging without deadlocking.\",\n  \"evidence\": [\n    \"PR description: 'An application that opens two chainstates (say mainnet and signet, or a test creating several contexts) gets one interleaved log stream and can't tell which context a line came from.'\",\n    \"PR description notes that changing the API now prevents expensive restructuring later for callers who configure logging independently of context creation.\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": [\n      \"#30342\"\n    ]\n  },\n  \"scope_notes\": \"Changes the libbitcoinkernel public C API declarations and implements lock-free callback invocation with atomic in-flight counters and thread-local invocation tracking.\",\n  \"changed_since_previous\": \"Added lockless callback dispatch in KernelLogger::Log() so callbacks run outside the logger mutex, along with thread-local recursion tracking to detect self-destruction and new concurrency and reentry unit tests.\",\n  \"card\": \"Updates libbitcoinkernel so logging connections attach directly to contexts and minimum log levels are set per connection rather than globally. It also allows logging callbacks to execute outside the logger mutex so consumers can make re-entrant kernel calls without deadlocking. Currently, all connections receive an interleaved process-wide log stream at a single global level, preventing multi-context applications from isolating log streams. This PR lays the API groundwork for context-isolated log routing in follow-up work (#30342).\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"low\",\n    \"touches\": [\n      \"other\"\n    ],\n    \"why\": \"Mistakes in the custom synchronization loop or atomic in-flight counters could cause hangs or crashes in applications embedding libbitcoinkernel.\"\n  }\n}",
+ "result": {
+  "summary": "Updates the libbitcoinkernel C API and C++ wrapper to associate logging connections with specific contexts via btck_context_options_set_logger and configure minimum log levels per connection. It also reworks callback dispatch to run without holding the logger mutex, tracking in-flight callback executions to avoid deadlocks when callbacks invoke kernel functions or re-enter logging.",
+  "problem": "Every kernel logging connection receives all kernel log output across all contexts at a single process-wide minimum level, making it impossible for multi-context consumers to isolate log streams. Furthermore, executing logging callbacks while holding the internal logger mutex prevented callbacks from invoking kernel API functions or handling re-entrant logging without deadlocking.",
+  "evidence": [
+   "PR description: 'An application that opens two chainstates (say mainnet and signet, or a test creating several contexts) gets one interleaved log stream and can't tell which context a line came from.'",
+   "PR description notes that changing the API now prevents expensive restructuring later for callers who configure logging independently of context creation."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": [
+    "#30342"
+   ]
+  },
+  "scope_notes": "Changes the libbitcoinkernel public C API declarations and implements lock-free callback invocation with atomic in-flight counters and thread-local invocation tracking.",
+  "changed_since_previous": "Added lockless callback dispatch in KernelLogger::Log() so callbacks run outside the logger mutex, along with thread-local recursion tracking to detect self-destruction and new concurrency and reentry unit tests.",
+  "card": "Updates libbitcoinkernel so logging connections attach directly to contexts and minimum log levels are set per connection rather than globally. It also allows logging callbacks to execute outside the logger mutex so consumers can make re-entrant kernel calls without deadlocking. Currently, all connections receive an interleaved process-wide log stream at a single global level, preventing multi-context applications from isolating log streams. This PR lays the API groundwork for context-isolated log routing in follow-up work (#30342).",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "low",
+   "touches": [
+    "other"
+   ],
+   "why": "Mistakes in the custom synchronization loop or atomic in-flight counters could cause hangs or crashes in applications embedding libbitcoinkernel."
+  }
+ }
+}

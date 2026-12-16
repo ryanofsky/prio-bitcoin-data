@@ -1,0 +1,41 @@
+{
+ "run": "run:20261216-0126-assess",
+ "pr": "bitcoin/bitcoin#36049",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-16T01:26:41+00:00",
+ "usage": {
+  "input_tokens": 5716,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1322
+ },
+ "cost_usd": 0.0092445,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Flushes buffered block and undo data explicitly before destruction and catches `std::ios_base::failure` to log write errors, close the file descriptor, and request clean fatal shutdown. In `BufferedWriter`, pending byte counts are reset before calling the underlying stream's write buffer so that failures cannot trigger re-flushes during exception unwinding. It also adds a `discard()` method to drop unwritten bytes on error and asserts via `Assume` that buffers are empty upon destruction.\",\n  \"problem\": \"When a filesystem fills up or a disk write fails, `AutoFile::write_buffer()` throws `std::ios_base::failure`. Because block and undo serialization previously deferred flushing to `BufferedWriter`'s implicitly non-throwing destructor, the unhandled exception invoked `std::terminate` and crashed the node instead of logging the write error and performing a clean shutdown. Additionally, failed flushes left pending bytes in the buffer, causing destructor unwinding to attempt redundant, unsafe rewrites.\",\n  \"evidence\": [\n    \"The author reproduces the crash on master by forcing `write_buffer()` to fail on regtest initialization, resulting in `std::terminate` with exit code 134, whereas the patched branch logs the write failure, initializes shutdown, and exits cleanly with status 1.\",\n    \"The author notes encountering this in practice: \\\"my 1 TB benchmarking servers have been filling up, so I've been seeing these failures more often\\\", and identifies #31551 as having introduced the issue when adding `BufferedWriter`.\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"\",\n  \"changed_since_previous\": \"No functional changes to the approach; commits retain the explicit flush, discard on error, and destructor assertion logic.\",\n  \"card\": \"Explicitly flushes block and undo serialization streams and handles write failures cleanly instead of letting exceptions escape BufferedWriter's destructor. Without this, write errors caused by a full filesystem throw during destruction, causing an immediate crash via std::terminate rather than logging the error and shutting down gracefully. The fix clears pending buffer counts before writing to prevent destructor retries during exception unwinding and adds an explicit discard on failure. This resolves a regression introduced in PR #31551.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\"validation\"],\n    \"why\": \"Flaws in block and undo file flushing or buffer clearing could cause incomplete block writes to go undetected or drop valid block data on disk.\"\n  }\n}",
+ "result": {
+  "summary": "Flushes buffered block and undo data explicitly before destruction and catches `std::ios_base::failure` to log write errors, close the file descriptor, and request clean fatal shutdown. In `BufferedWriter`, pending byte counts are reset before calling the underlying stream's write buffer so that failures cannot trigger re-flushes during exception unwinding. It also adds a `discard()` method to drop unwritten bytes on error and asserts via `Assume` that buffers are empty upon destruction.",
+  "problem": "When a filesystem fills up or a disk write fails, `AutoFile::write_buffer()` throws `std::ios_base::failure`. Because block and undo serialization previously deferred flushing to `BufferedWriter`'s implicitly non-throwing destructor, the unhandled exception invoked `std::terminate` and crashed the node instead of logging the write error and performing a clean shutdown. Additionally, failed flushes left pending bytes in the buffer, causing destructor unwinding to attempt redundant, unsafe rewrites.",
+  "evidence": [
+   "The author reproduces the crash on master by forcing `write_buffer()` to fail on regtest initialization, resulting in `std::terminate` with exit code 134, whereas the patched branch logs the write failure, initializes shutdown, and exits cleanly with status 1.",
+   "The author notes encountering this in practice: \"my 1 TB benchmarking servers have been filling up, so I've been seeing these failures more often\", and identifies #31551 as having introduced the issue when adding `BufferedWriter`."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "",
+  "changed_since_previous": "No functional changes to the approach; commits retain the explicit flush, discard on error, and destructor assertion logic.",
+  "card": "Explicitly flushes block and undo serialization streams and handles write failures cleanly instead of letting exceptions escape BufferedWriter's destructor. Without this, write errors caused by a full filesystem throw during destruction, causing an immediate crash via std::terminate rather than logging the error and shutting down gracefully. The fix clears pending buffer counts before writing to prevent destructor retries during exception unwinding and adds an explicit discard on failure. This resolves a regression introduced in PR #31551.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "validation"
+   ],
+   "why": "Flaws in block and undo file flushing or buffer clearing could cause incomplete block writes to go undetected or drop valid block data on disk."
+  }
+ }
+}

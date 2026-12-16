@@ -1,0 +1,41 @@
+{
+ "run": "run:20261216-0126-assess",
+ "pr": "bitcoin/bitcoin#36768",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-16T01:26:47+00:00",
+ "usage": {
+  "input_tokens": 12795,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1703
+ },
+ "cost_usd": 0.0159825,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Dispatches libbitcoinkernel log callbacks via btcsignals::signal so they execute without holding the logger mutex. Also switches btcsignals to use StdMutex to prevent recursive deadlocks during lock contention logging, and adds atomic connection tracking to prevent callback destruction while holding the signal mutex.\",\n  \"problem\": \"Applications using libbitcoinkernel hang if their log callback logs or destroys a kernel object that logs. This occurs frequently in language bindings when a garbage collector invokes finalizers (such as destroying a chainstate manager) during a log callback, deadlocking on the logger mutex.\",\n  \"evidence\": [\n    \"PR description points to real-world hangs in language bindings: \\\"Python's garbage collector can run finalizers inside the callback, and a finalizer that destroys a chainstate manager flushes and logs (#34775, #34374).\\\"\",\n    \"New regression tests in src/test/kernel/test_kernel.cpp hang without this fix.\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": []\n  },\n  \"scope_notes\": \"Modifies shared synchronization infrastructure in src/util/btcsignals.h alongside kernel changes. Changes the kernel logging API behavior: callbacks can now be invoked concurrently on multiple threads rather than being serialized.\",\n  \"changed_since_previous\": \"Added a commit to btcsignals that tracks connection state with an atomic boolean to avoid destroying callbacks while holding the signal mutex, and added CI configuration suppressing false-positive uninitialized warnings on GCC 15.\",\n  \"card\": \"Kernel applications deadlock if their log callback logs or destroys kernel objects, a scenario triggered when language binding garbage collectors run finalizers during a callback. This PR switches kernel log callback dispatching to btcsignals so callbacks run lock-free, switches btcsignals to StdMutex to avoid lock-debugging logging deadlocks, and adds atomic connection tracking to prevent callback destruction under mutex locks. As a consequence of lock-free dispatch, kernel log callbacks can now execute concurrently across threads.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\n      \"other\"\n    ],\n    \"why\": \"Alters callback execution semantics from serialized to concurrent, which could cause race conditions or crashes in libbitcoinkernel applications that do not use thread-safe log handlers.\"\n  }\n}",
+ "result": {
+  "summary": "Dispatches libbitcoinkernel log callbacks via btcsignals::signal so they execute without holding the logger mutex. Also switches btcsignals to use StdMutex to prevent recursive deadlocks during lock contention logging, and adds atomic connection tracking to prevent callback destruction while holding the signal mutex.",
+  "problem": "Applications using libbitcoinkernel hang if their log callback logs or destroys a kernel object that logs. This occurs frequently in language bindings when a garbage collector invokes finalizers (such as destroying a chainstate manager) during a log callback, deadlocking on the logger mutex.",
+  "evidence": [
+   "PR description points to real-world hangs in language bindings: \"Python's garbage collector can run finalizers inside the callback, and a finalizer that destroys a chainstate manager flushes and logs (#34775, #34374).\"",
+   "New regression tests in src/test/kernel/test_kernel.cpp hang without this fix."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "Modifies shared synchronization infrastructure in src/util/btcsignals.h alongside kernel changes. Changes the kernel logging API behavior: callbacks can now be invoked concurrently on multiple threads rather than being serialized.",
+  "changed_since_previous": "Added a commit to btcsignals that tracks connection state with an atomic boolean to avoid destroying callbacks while holding the signal mutex, and added CI configuration suppressing false-positive uninitialized warnings on GCC 15.",
+  "card": "Kernel applications deadlock if their log callback logs or destroys kernel objects, a scenario triggered when language binding garbage collectors run finalizers during a callback. This PR switches kernel log callback dispatching to btcsignals so callbacks run lock-free, switches btcsignals to StdMutex to avoid lock-debugging logging deadlocks, and adds atomic connection tracking to prevent callback destruction under mutex locks. As a consequence of lock-free dispatch, kernel log callbacks can now execute concurrently across threads.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "other"
+   ],
+   "why": "Alters callback execution semantics from serialized to concurrent, which could cause race conditions or crashes in libbitcoinkernel applications that do not use thread-safe log handlers."
+  }
+ }
+}

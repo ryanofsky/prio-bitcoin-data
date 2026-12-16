@@ -1,0 +1,38 @@
+{
+ "assessed_at": "2026-12-16T01:27:02+00:00",
+ "card": "Updates functional test rpc_setban.py to fix intermittent timeouts under --v2transport. The test previously assumed that a banned v2 connection will always trigger a fallback reconnect over v1, but v1 fallback only occurs if at least 24 bytes of the v2 handshake were sent before the disconnect was noticed. When TCP timing or socket chunking detects the disconnect earlier, no retry occurs and the test hangs waiting for a second disconnect. The test now checks debug logs after the initial disconnect and only waits for a second disconnect if a v1 retry was actually scheduled.",
+ "changed_since_previous": "Now provides the concrete patch and commit message; the approach and logic remain unchanged from the previous description.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "\"When node0 connects over v2 to a node that has banned it, node1 drops the connection right away. Node0 then retries with v1 only if at least a v1 header's worth (24 bytes) of the v2 handshake was sent before it noticed the disconnect... The test always expected the v1 retry and the second disconnect (peer=3), so it timed out when the retry did not happen.\" (commit ba941c8ed5)",
+  "\"Forcing the handshake to be sent in small chunks makes it fail reliably.\" (commit ba941c8ed5, referencing reproducer in #36724 and issue #36726)"
+ ],
+ "head_sha": "ba941c8ed5d99c10c3c76e49c61aef886aadcfdb",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 37229,
+ "patch_id": "0e5988d2694bbafb",
+ "problem": "When connecting via v2 transport to a node that has banned it, node 0 only attempts a fallback connection to v1 if at least 24 bytes of the v2 handshake were sent before noticing the disconnect. TCP socket timing and send chunking can cause the disconnect to be noticed before 24 bytes are sent, resulting in no v1 retry; the test previously assumed a retry would always occur and timed out waiting for peer=3 to disconnect.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "tests"
+  ],
+  "why": "Only alters log assertions and wait conditions in a single functional test."
+ },
+ "run": "run:20261216-0126-assess",
+ "scope_notes": "None.",
+ "size": {
+  "additions": 16,
+  "deletions": 15,
+  "files": 1,
+  "test_lines": 31
+ },
+ "summary": "Fixes an intermittent timeout in the rpc_setban.py functional test under --v2transport by removing the assumption that a v1 fallback reconnect always occurs. The test now waits unconditionally for the initial disconnect, inspects node 0's debug log to check if a v1 retry was scheduled, and only waits for the second peer disconnect if the retry actually happened.",
+ "uncertainties": []
+}

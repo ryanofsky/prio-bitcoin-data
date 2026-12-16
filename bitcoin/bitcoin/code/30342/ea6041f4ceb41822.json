@@ -1,0 +1,45 @@
+{
+ "assessed_at": "2026-12-16T01:26:33+00:00",
+ "card": "This pull request passes local Logger and Context instances into core kernel classes such as ChainstateManager, BlockManager, CDBWrapper, and FlatFileSeq, routing log calls to these instances instead of a global singleton. In libbitcoinkernel, it ensures that each context delivers log output exclusively to its own logging connection, solving the issue of interleaved log streams when an application manages multiple chainstate contexts. It removes global logging state from the kernel library while preserving default logging behavior for bitcoind and other executables. The PR is part of a stack depending on #34778, #29256, and #33847, and it enables contextual wallet logging in #30343.",
+ "changed_since_previous": "Rebased on updated base PRs (#34778, #29256, and #33847); the overall approach and non-base commit structure remain unchanged.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [
+   "#34778",
+   "#29256",
+   "#33847"
+  ],
+  "enables": [
+   "#30343"
+  ]
+ },
+ "evidence": [
+  "PR description: 'An application that opens two chainstates (say mainnet and signet, or a test creating several contexts) gets log lines from both in one interleaved stream, with no way to tell which context each came from.'",
+  "Author notes an open Approach NACK from reviewer stickies-v that questions the change's maintenance and complexity cost relative to current demand and requests concrete use cases."
+ ],
+ "head_sha": "feb2a36618b0011df4941baf56ee1b333e5629c9",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 30342,
+ "patch_id": "ea6041f4ceb41822",
+ "problem": "Applications using `libbitcoinkernel` or test harnesses initializing multiple chainstate contexts simultaneously receive an interleaved log stream with no way to identify which context generated a given log message. Even after attaching logging connections per context, kernel code previously directed all output through a single global logger that broadcasted entries to every active connection.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "validation",
+   "other"
+  ],
+  "why": "A mistake when plumbing or dereferencing logger pointers across core validation and storage constructors could cause crashes or inadvertently drop critical operational logging."
+ },
+ "run": "run:20261216-0126-assess",
+ "scope_notes": "A large multi-commit refactor that adds logger and context arguments across kernel constructors, storage wrappers, unit tests, and fuzzing harnesses, while dropping global logger fallbacks in kernel library paths.",
+ "size": {
+  "additions": 1416,
+  "deletions": 760,
+  "files": 79,
+  "test_lines": 699
+ },
+ "summary": "Pass `util::log::Logger` and `util::log::Context` instances to kernel classes that log (including `ChainstateManager`, `Chainstate`, `BlockManager`, `CCoinsViewDB`, `CDBWrapper`, `CTxMemPool`, and `FlatFileSeq`), replacing calls to the global logger with local log instances. In `libbitcoinkernel`, route each context's log output exclusively to its attached `btck_LoggingConnection` and eliminate process-wide global logging state. For standard executables like `bitcoind`, preserve existing logging behavior by explicitly passing the application's root logger.",
+ "uncertainties": []
+}

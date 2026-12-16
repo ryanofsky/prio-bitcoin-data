@@ -1,0 +1,43 @@
+{
+ "run": "run:20261216-0126-assess",
+ "pr": "bitcoin/bitcoin#37005",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-16T01:26:56+00:00",
+ "usage": {
+  "input_tokens": 7024,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1103
+ },
+ "cost_usd": 0.00940425,
+ "error": null,
+ "raw_text": "{\n \"summary\": \"Captures socket error codes via `WSAGetLastError()` immediately following socket `Send` and `Recv` calls while still holding the socket mutex. This prevents lock-release handling from clearing the thread's last error code before HTTP and P2P network routines inspect it. It also adds unit tests verifying retry behavior on recoverable non-blocking socket errors for both HTTP and P2P connections.\",\n \"problem\": \"On Windows MinGW builds compiled with `DEBUG_LOCKORDER`, releasing `m_sock_mutex` invokes `std::this_thread::get_id()`, which resets the thread's Win32 last error code to 0. When non-blocking socket operations return recoverable errors such as `WSAEWOULDBLOCK`, the calling code reads 0 instead, misinterprets the failure as unrecoverable, drops the connection, and fails unit tests.\",\n \"evidence\": [\n  \"Issue #36973 reports that 'Unit tests on Windows with `DEBUG_LOCKORDER` have been broken for a while'\",\n  \"PR description explains that lock release in MinGW debug builds clears `WSAEWOULDBLOCK`, causing `http_socket_error_tests` to abort rather than retry\"\n ],\n \"dependencies\": {\n  \"depends_on\": [],\n  \"enables\": []\n },\n \"scope_notes\": \"\",\n \"changed_since_previous\": \"No substantive changes to the approach or scope; commits were rebased or adjusted without altering the fix or test structure.\",\n \"card\": \"Captures Windows socket error codes immediately after failed socket Send and Recv operations while still within the socket mutex critical section across both HTTP server and P2P networking paths. On Windows MinGW builds with DEBUG_LOCKORDER, mutex-unlocking logic resets the thread last-error value to 0, converting transient errors like WSAEWOULDBLOCK into unhandled errors and causing dropped connections and broken unit tests. This fixes issue #36973, addressing a regression introduced when socket mutex locking was added in PR #35614.\",\n \"needs\": [],\n \"confidence\": \"high\",\n \"uncertainties\": [],\n \"risk\": {\n  \"level\": \"medium\",\n  \"touches\": [\n   \"p2p\",\n   \"rpc_api\",\n   \"tests\"\n  ],\n  \"why\": \"Incorrect socket error recording could cause transient network issues to be treated as fatal disconnects, or mask genuine connection drops on peer and RPC HTTP connections.\"\n }\n}",
+ "result": {
+  "summary": "Captures socket error codes via `WSAGetLastError()` immediately following socket `Send` and `Recv` calls while still holding the socket mutex. This prevents lock-release handling from clearing the thread's last error code before HTTP and P2P network routines inspect it. It also adds unit tests verifying retry behavior on recoverable non-blocking socket errors for both HTTP and P2P connections.",
+  "problem": "On Windows MinGW builds compiled with `DEBUG_LOCKORDER`, releasing `m_sock_mutex` invokes `std::this_thread::get_id()`, which resets the thread's Win32 last error code to 0. When non-blocking socket operations return recoverable errors such as `WSAEWOULDBLOCK`, the calling code reads 0 instead, misinterprets the failure as unrecoverable, drops the connection, and fails unit tests.",
+  "evidence": [
+   "Issue #36973 reports that 'Unit tests on Windows with `DEBUG_LOCKORDER` have been broken for a while'",
+   "PR description explains that lock release in MinGW debug builds clears `WSAEWOULDBLOCK`, causing `http_socket_error_tests` to abort rather than retry"
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": []
+  },
+  "scope_notes": "",
+  "changed_since_previous": "No substantive changes to the approach or scope; commits were rebased or adjusted without altering the fix or test structure.",
+  "card": "Captures Windows socket error codes immediately after failed socket Send and Recv operations while still within the socket mutex critical section across both HTTP server and P2P networking paths. On Windows MinGW builds with DEBUG_LOCKORDER, mutex-unlocking logic resets the thread last-error value to 0, converting transient errors like WSAEWOULDBLOCK into unhandled errors and causing dropped connections and broken unit tests. This fixes issue #36973, addressing a regression introduced when socket mutex locking was added in PR #35614.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "p2p",
+    "rpc_api",
+    "tests"
+   ],
+   "why": "Incorrect socket error recording could cause transient network issues to be treated as fatal disconnects, or mask genuine connection drops on peer and RPC HTTP connections."
+  }
+ }
+}

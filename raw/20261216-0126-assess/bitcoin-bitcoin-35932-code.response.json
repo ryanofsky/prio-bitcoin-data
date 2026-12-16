@@ -1,0 +1,43 @@
+{
+ "run": "run:20261216-0126-assess",
+ "pr": "bitcoin/bitcoin#35932",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-16T01:26:46+00:00",
+ "usage": {
+  "input_tokens": 14482,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 1891
+ },
+ "cost_usd": 0.01795275,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Updates `Ipc::disconnectIncoming` to disconnect non-parent incoming connections and wait for in-flight server method calls executing on worker threads to finish before shutdown proceeds. Adds connection disconnect and server object tracking helpers to `libmultiprocess`, returning a tracker object to drain in-flight calls without blocking the event loop. Also adopts `mp::ServeStream` and `mp::ConnectStream` helpers across Bitcoin Core's IPC code, tests, and fuzzing harness.\",\n  \"problem\": \"During node shutdown, `Ipc::disconnectIncoming` closes incoming IPC connections and cancels Cap'n Proto promises, but C++ server method bodies already running on worker threads run to completion. When asynchronous calls like `Mining.checkBlock` continue executing while `Shutdown()` frees node state, they dereference pointers like `m_node.chainman` after they have been reset, triggering assertion failures and crashing the process.\",\n  \"evidence\": [\n    \"PR description: \\\"This fixes an antithesis bug reported in https://github.com/bitcoin/bitcoin/issues/35845 and similar bug reported in https://github.com/bitcoin/bitcoin/issues/33387 where if asynchronous IPC mining calls are made when the node is shutting down it's possible for assert(m_node.chainman) to trigger.\\\"\",\n    \"Commit 819bb0f0dc: \\\"A still-running body (an in-flight Mining.checkBlock) could then dereference m_node.chainman after chainman.reset() nulled it, aborting on Assert(m_node.chainman).\\\"\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [\n      \"bitcoin-core/libmultiprocess#335\"\n    ],\n    \"enables\": []\n  },\n  \"scope_notes\": \"The PR directly modifies files inside the `src/ipc/libmultiprocess` subtree for CI testing while upstream PR #335 is pending, and temporarily disables the subtree hygiene lint check.\",\n  \"changed_since_previous\": \"Rebased onto an updated libmultiprocess subtree merge (v16, incorporating upstream fixes from #361), simplified the IPC stream setup using ServeStream and ConnectStream across tests and fuzzers, and added a temporary lint exemption commit for the subtree check while in draft.\",\n  \"card\": \"This PR modifies IPC shutdown handling so that Ipc::disconnectIncoming waits for in-flight server method bodies on worker threads to finish before node state is destroyed. It fixes shutdown assertion crashes (such as dereferencing cleared chainman state during asynchronous IPC mining) discovered by Antithesis in issues #35845 and #33387. The PR is in draft because it includes unmerged upstream libmultiprocess changes that need to merge into bitcoin-core/libmultiprocess#335 before being pulled in via a clean subtree update.\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"low\",\n    \"touches\": [\n      \"other\"\n    ],\n    \"why\": \"A bug in call draining or event loop synchronization could cause node shutdown to deadlock or crash on nodes running with experimental IPC enabled.\"\n  }\n}",
+ "result": {
+  "summary": "Updates `Ipc::disconnectIncoming` to disconnect non-parent incoming connections and wait for in-flight server method calls executing on worker threads to finish before shutdown proceeds. Adds connection disconnect and server object tracking helpers to `libmultiprocess`, returning a tracker object to drain in-flight calls without blocking the event loop. Also adopts `mp::ServeStream` and `mp::ConnectStream` helpers across Bitcoin Core's IPC code, tests, and fuzzing harness.",
+  "problem": "During node shutdown, `Ipc::disconnectIncoming` closes incoming IPC connections and cancels Cap'n Proto promises, but C++ server method bodies already running on worker threads run to completion. When asynchronous calls like `Mining.checkBlock` continue executing while `Shutdown()` frees node state, they dereference pointers like `m_node.chainman` after they have been reset, triggering assertion failures and crashing the process.",
+  "evidence": [
+   "PR description: \"This fixes an antithesis bug reported in https://github.com/bitcoin/bitcoin/issues/35845 and similar bug reported in https://github.com/bitcoin/bitcoin/issues/33387 where if asynchronous IPC mining calls are made when the node is shutting down it's possible for assert(m_node.chainman) to trigger.\"",
+   "Commit 819bb0f0dc: \"A still-running body (an in-flight Mining.checkBlock) could then dereference m_node.chainman after chainman.reset() nulled it, aborting on Assert(m_node.chainman).\""
+  ],
+  "dependencies": {
+   "depends_on": [
+    "bitcoin-core/libmultiprocess#335"
+   ],
+   "enables": []
+  },
+  "scope_notes": "The PR directly modifies files inside the `src/ipc/libmultiprocess` subtree for CI testing while upstream PR #335 is pending, and temporarily disables the subtree hygiene lint check.",
+  "changed_since_previous": "Rebased onto an updated libmultiprocess subtree merge (v16, incorporating upstream fixes from #361), simplified the IPC stream setup using ServeStream and ConnectStream across tests and fuzzers, and added a temporary lint exemption commit for the subtree check while in draft.",
+  "card": "This PR modifies IPC shutdown handling so that Ipc::disconnectIncoming waits for in-flight server method bodies on worker threads to finish before node state is destroyed. It fixes shutdown assertion crashes (such as dereferencing cleared chainman state during asynchronous IPC mining) discovered by Antithesis in issues #35845 and #33387. The PR is in draft because it includes unmerged upstream libmultiprocess changes that need to merge into bitcoin-core/libmultiprocess#335 before being pulled in via a clean subtree update.",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "low",
+   "touches": [
+    "other"
+   ],
+   "why": "A bug in call draining or event loop synchronization could cause node shutdown to deadlock or crash on nodes running with experimental IPC enabled."
+  }
+ }
+}

@@ -1,0 +1,47 @@
+{
+ "run": "run:20261216-0126-assess",
+ "pr": "bitcoin/bitcoin#24230",
+ "stage": "code",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "created": "2026-12-16T01:26:21+00:00",
+ "usage": {
+  "input_tokens": 21279,
+  "cache_creation_input_tokens": 0,
+  "cache_read_input_tokens": 0,
+  "output_tokens": 2568
+ },
+ "cost_usd": 0.02558925,
+ "error": null,
+ "raw_text": "{\n  \"summary\": \"Decouples secondary indexes (txindex, blockfilterindex, coinstatsindex, and txospenderindex) from internal node types like CBlockIndex and CChainState, moving chain sync logic out of BaseIndex into node::SyncChain. Eliminates holding cs_main during index notifications and background synchronization. Unifies block append and rewind handling between initial sync and live notifications, resolving a startup race condition during -reindex-chainstate and eagerly removing disconnected blocks during chain reorganizations.\",\n  \"problem\": \"Secondary indexes are tightly coupled to node internals and hold cs_main during synchronization and notification processing, causing lock contention with block validation and preventing indexes from running out-of-process. Furthermore, having separate code paths for background sync and validation interface callbacks caused a race condition under -reindex-chainstate that triggered redundant rewinds and reappends, while also leaving a window where gettxspendingprevout served stale pre-reorg data.\",\n  \"evidence\": [\n    \"Author notes the startup race condition 'was easy to reproduce just by running the test/functional/feature_coinstatsindex.py \\\"Test that the index works with -reindex-chainstate\\\" test' (commit 002979a8da).\",\n    \"Author notes commit da95ad8562 'avoids holding cs_main while processing all indexing notifications. Previously cs_main was held while sending some notifications in the attachChain sync thread.'\",\n    \"Author notes in commit 14ce0e65df that 'index entries for disconnected blocks are now removed eagerly as blocks disconnect, rather than being deferred until the replacement block connects', fixing stale returns in gettxspendingprevout.\"\n  ],\n  \"dependencies\": {\n    \"depends_on\": [],\n    \"enables\": [\n      \"#10102\",\n      \"#15719\",\n      \"#11756\"\n    ]\n  },\n  \"scope_notes\": \"Large multi-commit refactoring across src/index, src/node, and interfaces. The author marks this as a draft intending to split off smaller parts (such as the -reindex-chainstate fix) into separate PRs.\",\n  \"changed_since_previous\": \"Rebased over intermediate merges (#35728, #35474, #36948) and moves BlockInfo back from kernel to interfaces and node following kernel refactoring.\",\n  \"card\": \"Decouples all secondary indexes (txindex, blockfilterindex, coinstatsindex, txospenderindex) from node internal types like CBlockIndex and CChainState, moving synchronization logic to node::SyncChain and dispatching notifications without holding cs_main. Consolidating background sync and live notification paths eliminates a startup race condition under -reindex-chainstate that triggered redundant rewinds, and stops gettxspendingprevout from serving stale data during reorg windows. Author notes the -reindex-chainstate race was directly reproducible in functional tests, and removing cs_main contention improves concurrency during index processing. The interface decoupling is required to run indexes in separate processes (#10102) and reuse index sync logic for wallet rescans (#15719, #11756).\",\n  \"needs\": [],\n  \"confidence\": \"high\",\n  \"uncertainties\": [],\n  \"risk\": {\n    \"level\": \"medium\",\n    \"touches\": [\n      \"validation\",\n      \"rpc_api\"\n    ],\n    \"why\": \"A synchronization bug or race condition in index rewind and commit logic could corrupt index databases or cause RPC queries to return incorrect transaction or block filter data.\"\n  }\n}",
+ "result": {
+  "summary": "Decouples secondary indexes (txindex, blockfilterindex, coinstatsindex, and txospenderindex) from internal node types like CBlockIndex and CChainState, moving chain sync logic out of BaseIndex into node::SyncChain. Eliminates holding cs_main during index notifications and background synchronization. Unifies block append and rewind handling between initial sync and live notifications, resolving a startup race condition during -reindex-chainstate and eagerly removing disconnected blocks during chain reorganizations.",
+  "problem": "Secondary indexes are tightly coupled to node internals and hold cs_main during synchronization and notification processing, causing lock contention with block validation and preventing indexes from running out-of-process. Furthermore, having separate code paths for background sync and validation interface callbacks caused a race condition under -reindex-chainstate that triggered redundant rewinds and reappends, while also leaving a window where gettxspendingprevout served stale pre-reorg data.",
+  "evidence": [
+   "Author notes the startup race condition 'was easy to reproduce just by running the test/functional/feature_coinstatsindex.py \"Test that the index works with -reindex-chainstate\" test' (commit 002979a8da).",
+   "Author notes commit da95ad8562 'avoids holding cs_main while processing all indexing notifications. Previously cs_main was held while sending some notifications in the attachChain sync thread.'",
+   "Author notes in commit 14ce0e65df that 'index entries for disconnected blocks are now removed eagerly as blocks disconnect, rather than being deferred until the replacement block connects', fixing stale returns in gettxspendingprevout."
+  ],
+  "dependencies": {
+   "depends_on": [],
+   "enables": [
+    "#10102",
+    "#15719",
+    "#11756"
+   ]
+  },
+  "scope_notes": "Large multi-commit refactoring across src/index, src/node, and interfaces. The author marks this as a draft intending to split off smaller parts (such as the -reindex-chainstate fix) into separate PRs.",
+  "changed_since_previous": "Rebased over intermediate merges (#35728, #35474, #36948) and moves BlockInfo back from kernel to interfaces and node following kernel refactoring.",
+  "card": "Decouples all secondary indexes (txindex, blockfilterindex, coinstatsindex, txospenderindex) from node internal types like CBlockIndex and CChainState, moving synchronization logic to node::SyncChain and dispatching notifications without holding cs_main. Consolidating background sync and live notification paths eliminates a startup race condition under -reindex-chainstate that triggered redundant rewinds, and stops gettxspendingprevout from serving stale data during reorg windows. Author notes the -reindex-chainstate race was directly reproducible in functional tests, and removing cs_main contention improves concurrency during index processing. The interface decoupling is required to run indexes in separate processes (#10102) and reuse index sync logic for wallet rescans (#15719, #11756).",
+  "needs": [],
+  "confidence": "high",
+  "uncertainties": [],
+  "risk": {
+   "level": "medium",
+   "touches": [
+    "validation",
+    "rpc_api"
+   ],
+   "why": "A synchronization bug or race condition in index rewind and commit logic could corrupt index databases or cause RPC queries to return incorrect transaction or block filter data."
+  }
+ }
+}

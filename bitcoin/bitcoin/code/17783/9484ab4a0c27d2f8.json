@@ -1,0 +1,41 @@
+{
+ "assessed_at": "2026-12-17T01:24:19+00:00",
+ "card": "This pull request disallows calling ArgsManager::IsArgSet() on options configured with the ALLOW_LIST flag, throwing a logic error if invoked. It addresses a class of configuration bugs where negating a list option causes IsArgSet() to return true while GetArgs() returns an empty list, leading code to mistakenly treat the feature as enabled. The change replaces call sites across node initialization with list emptiness checks and fixes misleading startup errors when negating options like -onlynet, -testactivationheight, or -vbparams. This PR is stacked on draft PRs #16545 and #17580, with only the top three commits being unique to it.",
+ "changed_since_previous": "Added a commit stopping IsArgSet() calls on -testactivationheight and -vbparams (which were introduced upstream in #35335), and rebased on the updated base branches.",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [
+   "#16545",
+   "#17580"
+  ],
+  "enables": []
+ },
+ "evidence": [
+  "The PR author notes that using IsArgSet() on list options \"is confusing and leads to bugs when IsArgSet() returns true, but GetArgs() returns an empty list, so the option is considered enabled even though it is empty\", referencing multiple bugs fixed in merged PR #30529.",
+  "The diff fixes concrete corner cases where passing -notestactivationheight or -novbparams incorrectly triggered 'option may not be used on mainnet' errors, and where -noonlynet combined with -privatebroadcast and -listenonion caused false 'none of Tor or I2P networks is reachable' errors."
+ ],
+ "head_sha": "5195892b68605f1912727a9c8ebed4a2cf0d014a",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [],
+ "number": 17783,
+ "patch_id": "9484ab4a0c27d2f8",
+ "problem": "When a list configuration argument is negated on the command line or in config files (such as -noonlynet), IsArgSet() returns true even though GetArgs() returns an empty list. Callers checking IsArgSet() instead of checking whether the list is empty can mistakenly treat negated options as enabled, triggering unexpected initialization errors or misconfigured settings.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "other"
+  ],
+  "why": "A mistake or overlooked call site could cause bitcoind to throw an unhandled logic error and abort on startup, or misinterpret network and RPC configuration options."
+ },
+ "run": "run:20261217-0123-assess",
+ "scope_notes": "This PR is stacked on top of open draft PRs #16545 and #17580, which introduce and enforce ArgsManager type flags (ALLOW_BOOL, ALLOW_INT, ALLOW_STRING, ALLOW_LIST). Only the final three commits are unique to this PR.",
+ "size": {
+  "additions": 1185,
+  "deletions": 185,
+  "files": 14,
+  "test_lines": 881
+ },
+ "summary": "Enforces that ArgsManager::IsArgSet() cannot be called on configuration options registered with the ALLOW_LIST flag, throwing a std::logic_error if invoked. Removes existing IsArgSet() calls on list options across startup code, replacing them with list emptiness or direct settings checks. Also normalizes node initialization when list options like -onlynet, -testactivationheight, or -vbparams are negated.",
+ "uncertainties": []
+}

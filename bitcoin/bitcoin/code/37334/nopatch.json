@@ -1,0 +1,52 @@
+{
+ "assessed_at": "2026-12-24T01:16:53+00:00",
+ "card": "This pull request refactors wallet database management by replacing short-lived, on-demand WalletBatch instances with a single persistent WalletDatastore object tied to the lifetime of each CWallet. The change retires legacy BerkeleyDB-era batching abstractions that are no longer meaningful with SQLite, eliminating redundant *WithDB methods and making database write error handling explicit with nodiscard annotations. The author notes that SQLite executes and commits statements immediately without caller-side batching, rendering the old batch model unnecessary. This PR depends on #36823, #35998, #36897, #37157, and #35733, and serves as the base for PRs #37335, #37336, and #37337.",
+ "changed_since_previous": "",
+ "confidence": "medium",
+ "dependencies": {
+  "depends_on": [
+   "#36823",
+   "#35998",
+   "#36897",
+   "#37157",
+   "#35733"
+  ],
+  "enables": [
+   "#37335",
+   "#37336",
+   "#37337"
+  ]
+ },
+ "evidence": [
+  "PR description: 'However, since the move to SQLite and the removal of BDB, none of this has been true or necessary. Database transactions are explicitly started and ended by callers. SQLite ensures that statements are fully executed and committed (if not part of a transaction) before returning from the execution functions, making batching of operations from callers unnecessary.'"
+ ],
+ "head_sha": "08336f7c66eb0ac9d50549c845d690dc0c4dc1df",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37334,
+ "patch_id": "nopatch",
+ "problem": "Wallet database interactions still use the WalletBatch abstraction, which was designed for BerkeleyDB to group operations within short-lived transaction batches. Under SQLite, transactions are explicitly controlled and statements commit immediately, making ephemeral batch objects, manual database Close calls, and parallel *WithDB helper methods obsolete boilerplate.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "high",
+  "touches": [
+   "wallet",
+   "wallet_storage"
+  ],
+  "why": "Flaws in database transaction handling or record writes could cause wallet state corruption or failed recovery of wallet data."
+ },
+ "run": "run:20261224-0116-assess",
+ "scope_notes": "This is a large 73-commit branch (+3517/-4275) stacked on top of at least five unmerged prerequisite PRs (#36823, #35998, #36897, #37157, #35733). It includes a scripted-diff renaming WalletBatch to WalletDatastore, the deprecation and removal of wallettool dump/createfromdump, and significant reorganization of legacy migration code.",
+ "size": {
+  "additions": 3517,
+  "deletions": 4275,
+  "files": 82,
+  "test_lines": null
+ },
+ "summary": "Refactors the wallet database architecture by replacing per-operation WalletBatch objects with a single WalletDatastore instance created once per CWallet. WalletDatastore becomes the sole storage interface and assumes ownership of WalletDatabase, removing the need for callers to constantly instantiate batch objects and allowing the removal of duplicate *WithDB helper functions. The PR also marks wallet database writes as nodiscard and cleans up obsolete database management functions leftover from BerkeleyDB.",
+ "uncertainties": [
+  "The diff was omitted from the input, so specific implementation details outside of commit messages cannot be verified."
+ ]
+}

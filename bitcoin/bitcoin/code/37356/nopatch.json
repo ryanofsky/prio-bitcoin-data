@@ -1,0 +1,42 @@
+{
+ "assessed_at": "2026-12-29T01:10:53+00:00",
+ "card": "Limits transaction lookups in the Mining IPC methods getTransactionsByTxID and getTransactionsByWitnessID to the maximum count (16,666) and serialized size (4 MB) of a block. This prevents IPC clients from causing memory amplification and out-of-memory crashes by requesting duplicate large transactions, where a 24 KB request could inflate memory use by over 260 MB. Discovered during a private security audit of the IPC interface, the change hardens local node stability while preserving compatibility with standard Stratum v2 job declaration patterns. It has no open PR dependencies.",
+ "changed_since_previous": "",
+ "confidence": "medium",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'A local IPC mining client can make the node allocate hundreds of megabytes with a request of a few kilobytes... On a small machine this can run the node out of memory. This was first reported privately in a security review'",
+  "Commit message: 'Over IPC, the node serializes the whole reply before Cap'n Proto's message size limits apply, so a 24 KB request could raise node memory use by over 260 MB, and repeated or concurrent requests could run a small machine out of memory.'"
+ ],
+ "head_sha": "e67889ffb7f37eb104cae56bac53d02dfd7bd822",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37356,
+ "patch_id": "nopatch",
+ "problem": "An IPC mining client can trigger disproportionate memory allocation by repeatedly requesting the same large transaction ID. Because responses are fully serialized before Cap'n Proto message limits take effect, a 24 KB request can cause over 260 MB of allocations, potentially crashing memory-constrained nodes via out-of-memory errors.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "medium",
+  "touches": [
+   "other"
+  ],
+  "why": "Legitimate IPC mining clients requesting more than 16,666 transactions or 4 MB of data in a single batch will receive exceptions rather than results."
+ },
+ "run": "run:20261229-0110-assess",
+ "scope_notes": "The diff was not provided, but the commit message indicates the limits are enforced inside MinerImpl rather than in the IPC serialization layer.",
+ "size": {
+  "additions": 105,
+  "deletions": 18,
+  "files": 4,
+  "test_lines": null
+ },
+ "summary": "Bound transaction lookups in the Mining IPC interface to what can fit in a single block. Both getTransactionsByTxID and getTransactionsByWitnessID throw a runtime error if a request asks for more than 16,666 transaction IDs or returns more than MAX_BLOCK_SERIALIZED_SIZE in total serialized transactions.",
+ "uncertainties": [
+  "The patch diff was omitted from the prompt, so implementation specifics in MinerImpl cannot be verified directly."
+ ]
+}

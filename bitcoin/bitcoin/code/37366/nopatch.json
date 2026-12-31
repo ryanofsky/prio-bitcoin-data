@@ -1,0 +1,41 @@
+{
+ "assessed_at": "2026-12-31T01:07:54+00:00",
+ "card": "Adds a default-level log warning when the HTTP server hits `-rpcmaxconnections` and an incoming connection is waiting in the queue. Today, idle keep-alive connections can monopolize all connection slots, causing subsequent RPC requests and `bitcoin-cli` to hang or time out for up to 30 seconds with no log output even under `-debug=http`. The warning is throttled to once per minute and checked via non-blocking socket polling every two seconds while at capacity. It provides diagnostic visibility for issue #36960 ahead of active slot-eviction work in PR #37019.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description notes that when idle keep-alive clients hold all slots, 'a client holding all slots blocks every other client, including bitcoin-cli, typically for up to 30 s. Nothing is logged, even with -debug=http, so the user only sees RPC calls that hang or time out.'",
+  "Linked to open issue #36960 ('http: idle keep-alive connections block new clients when max connections is reached')."
+ ],
+ "head_sha": "be70006d0b9d4996a2f38e9acc5bcc79fb0fab6f",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37366,
+ "patch_id": "nopatch",
+ "problem": "When the HTTP server reaches maximum concurrent connections, incoming connections stall silently in the kernel's accept queue until existing clients disconnect or hit `-rpcservertimeout`. Because idle keep-alive clients retain their connection slots, operators and tools like `bitcoin-cli` experience unexplained hangs and timeouts without any log entries even under `-debug=http`.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "rpc_api",
+   "tests"
+  ],
+  "why": "A flaw in the socket polling check could cause excess CPU usage or spurious warnings in the HTTP server event loop."
+ },
+ "run": "run:20261231-0107-assess",
+ "scope_notes": "Adds non-blocking polling on the listening sockets inside the HTTP event loop when saturated, plus Python test coverage.",
+ "size": {
+  "additions": 123,
+  "deletions": 3,
+  "files": 3,
+  "test_lines": null
+ },
+ "summary": "Logs a default-level warning when the HTTP server reaches its `-rpcmaxconnections` limit and at least one incoming connection is waiting in the listen queue. To avoid busy-waiting on the listening sockets, the server performs a non-blocking check every two seconds while saturated, throttling log output to at most once per minute. A functional test is also added to reproduce the keep-alive connection starvation condition.",
+ "uncertainties": []
+}

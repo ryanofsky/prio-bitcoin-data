@@ -1,0 +1,40 @@
+{
+ "assessed_at": "2027-01-02T01:09:11+00:00",
+ "card": "In the listdescriptors RPC, acquires the cs_wallet mutex before checking EnsureWalletIsUnlocked. Previously, a concurrent walletlock or passphrase timeout between the unlock check and lock acquisition allowed private descriptor export to execute against a locked wallet, triggering an internal Assume assertion failure. The change eliminates this race condition without changing API semantics.",
+ "changed_since_previous": "",
+ "confidence": "high",
+ "dependencies": {
+  "depends_on": [],
+  "enables": []
+ },
+ "evidence": [
+  "PR description: 'If the wallet is locked concurrently (for example via walletlock or a walletpassphrase timeout expiring) between that check and acquiring cs_wallet, ExportDescriptors(*wallet, /*export_private=*/true) runs against a locked wallet and trips Assume(GetDescriptorString(...)) in src/wallet/export.cpp.'"
+ ],
+ "head_sha": "4b84163df63b1022eff1c9272798cadd22a11584",
+ "model": "openrouter/google/gemini-3.8-flash",
+ "needs": [
+  "diff"
+ ],
+ "number": 37381,
+ "patch_id": "nopatch",
+ "problem": "In `listdescriptors`, `EnsureWalletIsUnlocked` is called outside `cs_wallet`. If a concurrent call to `walletlock` or an expiring `walletpassphrase` timeout relocks the wallet before `cs_wallet` is acquired, `ExportDescriptors` runs with `export_private=true` against a locked wallet, triggering an `Assume` assertion failure in debug builds.",
+ "repo": "bitcoin/bitcoin",
+ "risk": {
+  "level": "low",
+  "touches": [
+   "wallet",
+   "rpc_api"
+  ],
+  "why": "Incorrect lock ordering could cause a deadlock, but cs_wallet was already acquired immediately after in the same RPC handler."
+ },
+ "run": "run:20270102-0108-assess",
+ "scope_notes": "A one-line fix reordering lock acquisition and status check, consistent with other RPCs such as gethdkeys.",
+ "size": {
+  "additions": 1,
+  "deletions": 1,
+  "files": 1,
+  "test_lines": null
+ },
+ "summary": "Acquires the wallet mutex `cs_wallet` before calling `EnsureWalletIsUnlocked` in the `listdescriptors` RPC handler. This prevents a race condition where the wallet is locked between the unlock verification and descriptor export.",
+ "uncertainties": []
+}
